@@ -7246,6 +7246,7 @@ class StreetInfoPanelController {
         this.streetNameEl = document.getElementById("panel-street-name");
         this.activeTabBadgeEl = document.getElementById("panel-active-tab-badge");
         this.activeTabLabelEl = document.getElementById("panel-active-tab-label");
+        this.distCountsEl = document.getElementById("panel-distribution-counts");
         this.distBarEl = document.getElementById("panel-distribution-bar");
         this.distLegendEl = document.getElementById("panel-distribution-legend");
         this.scrollBodyEl = document.getElementById("panel-scroll-body");
@@ -7263,6 +7264,13 @@ class StreetInfoPanelController {
         this.isOpen = false;
         this.activeTab = "informacion";
         this.onPanelCloseCallback = onPanelCloseCallback;
+
+        // Estado independiente de despliegue de comentarios por categoría (Sección 5)
+        this.expandedComments = {
+            neg: false,
+            pos: false,
+            mix: false
+        };
 
         this.bindEvents();
     }
@@ -7289,13 +7297,23 @@ class StreetInfoPanelController {
             id: band.id,
             name: record.name,
             isPendingDetailedData: true,
-            difficultyStats: { mayorDificultad: null, menorDificultad: null, mediaDificultad: null },
+            difficultyStats: { mayorDificultad: 0, menorDificultad: 0, mediaDificultad: null },
             urbanAspects: {},
             comentariosNegativos: [],
             comentariosPositivos: [],
+            comentariosMixtos: [],
             otrosAspectos: [],
             emociones: []
         };
+
+        // Reiniciar el despliegue independiente de comentarios al cambiar de calle seleccionada
+        if (this.currentBandId !== band.id) {
+            this.expandedComments = {
+                neg: false,
+                pos: false,
+                mix: false
+            };
+        }
 
         this.currentBandId = band.id;
         this.isOpen = true;
@@ -7335,25 +7353,46 @@ class StreetInfoPanelController {
         this.panelEl.setAttribute("aria-hidden", "false");
     }
 
+    /**
+     * Sección 1: Barra de distribución de colores con conteos absolutos alineados encima de cada segmento
+     * y nombres actualizados a Fácil (Verde), Intermedio (Amarillo) y Difícil (Rojo).
+     */
     renderChromaticDistribution(record) {
-        const total = record.green + record.yellow + record.red;
-        const pctG = total > 0 ? (record.green / total) * 100 : 0;
-        const pctY = total > 0 ? (record.yellow / total) * 100 : 0;
-        const pctR = total > 0 ? (record.red / total) * 100 : 0;
+        const greenCount = Math.max(0, Number(record.green) || 0);
+        const yellowCount = Math.max(0, Number(record.yellow) || 0);
+        const redCount = Math.max(0, Number(record.red) || 0);
+        const total = greenCount + yellowCount + redCount;
 
+        const pctG = total > 0 ? (greenCount / total) * 100 : 0;
+        const pctY = total > 0 ? (yellowCount / total) * 100 : 0;
+        const pctR = total > 0 ? (redCount / total) * 100 : 0;
+
+        if (this.distCountsEl) {
+            this.distCountsEl.innerHTML = "";
+        }
         this.distBarEl.innerHTML = "";
 
         const segments = [
-            { key: "green", pct: pctG, cls: "dist-green" },
-            { key: "yellow", pct: pctY, cls: "dist-yellow" },
-            { key: "red", pct: pctR, cls: "dist-red" }
+            { key: "green", count: greenCount, pct: pctG, cls: "dist-green", countCls: "count-green" },
+            { key: "yellow", count: yellowCount, pct: pctY, cls: "dist-yellow", countCls: "count-yellow" },
+            { key: "red", count: redCount, pct: pctR, cls: "dist-red", countCls: "count-red" }
         ];
 
         segments.forEach((seg) => {
-            if (seg.pct > 0) {
+            if (seg.count > 0 && seg.pct > 0) {
+                const widthCss = `${seg.pct.toFixed(2)}%`;
+
+                if (this.distCountsEl) {
+                    const countEl = document.createElement("div");
+                    countEl.className = `dist-count-item ${seg.countCls}`;
+                    countEl.style.width = widthCss;
+                    countEl.textContent = String(seg.count);
+                    this.distCountsEl.appendChild(countEl);
+                }
+
                 const div = document.createElement("div");
                 div.className = `dist-segment ${seg.cls}`;
-                div.style.width = `${seg.pct.toFixed(2)}%`;
+                div.style.width = widthCss;
                 this.distBarEl.appendChild(div);
             }
         });
@@ -7361,151 +7400,211 @@ class StreetInfoPanelController {
         const fmt = (val) => `${val.toFixed(1).replace(".", ",")}%`;
 
         this.distLegendEl.innerHTML = `
-            <span class="legend-item ${pctG === 0 ? "is-zero" : ""}">
+            <span class="legend-item ${greenCount === 0 ? "is-zero" : ""}">
                 <span class="legend-dot dot-green"></span>
-                Verde: <strong>${fmt(pctG)}</strong>
+                Fácil: <strong>${fmt(pctG)}</strong>
             </span>
-            <span class="legend-item ${pctY === 0 ? "is-zero" : ""}">
+            <span class="legend-item ${yellowCount === 0 ? "is-zero" : ""}">
                 <span class="legend-dot dot-yellow"></span>
-                Amarillo: <strong>${fmt(pctY)}</strong>
+                Intermedio: <strong>${fmt(pctY)}</strong>
             </span>
-            <span class="legend-item ${pctR === 0 ? "is-zero" : ""}">
+            <span class="legend-item ${redCount === 0 ? "is-zero" : ""}">
                 <span class="legend-dot dot-red"></span>
-                Rojo: <strong>${fmt(pctR)}</strong>
+                Difícil: <strong>${fmt(pctR)}</strong>
             </span>
         `;
     }
 
+    /**
+     * Construye el gráfico circular SVG grande de Datos de riesgo (Sección 2.1) a partir de las menciones reales
+     * de mayor dificultad y menor dificultad.
+     */
+    buildRiskCircularChartSvg(mayorCount, menorCount) {
+        const total = mayorCount + menorCount;
+        const r = 34;
+        const cx = 50;
+        const cy = 50;
+        const circumference = 2 * Math.PI * r;
+
+        if (total <= 0) {
+            return `
+                <svg class="risk-donut-svg" viewBox="0 0 100 100" role="img" aria-label="Sin menciones registradas">
+                    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="16"></circle>
+                </svg>
+            `;
+        }
+
+        const mayorRatio = mayorCount / total;
+        const menorRatio = menorCount / total;
+        const mayorLen = mayorRatio * circumference;
+        const menorLen = menorRatio * circumference;
+
+        return `
+            <svg class="risk-donut-svg" viewBox="0 0 100 100" role="img" aria-label="Distribución de menciones de mayor y menor dificultad">
+                <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="16"></circle>
+                ${mayorCount > 0 ? `
+                    <circle
+                        cx="${cx}"
+                        cy="${cy}"
+                        r="${r}"
+                        fill="none"
+                        stroke="#e84331"
+                        stroke-width="16"
+                        stroke-dasharray="${mayorLen.toFixed(2)} ${circumference.toFixed(2)}"
+                        stroke-dashoffset="0"
+                        transform="rotate(-90 ${cx} ${cy})"
+                    ></circle>
+                ` : ""}
+                ${menorCount > 0 ? `
+                    <circle
+                        cx="${cx}"
+                        cy="${cy}"
+                        r="${r}"
+                        fill="none"
+                        stroke="#2ee56d"
+                        stroke-width="16"
+                        stroke-dasharray="${menorLen.toFixed(2)} ${circumference.toFixed(2)}"
+                        stroke-dashoffset="${(-mayorLen).toFixed(2)}"
+                        transform="rotate(-90 ${cx} ${cy})"
+                    ></circle>
+                ` : ""}
+            </svg>
+        `;
+    }
+
+    /**
+     * Secciones 2, 3 y 4:
+     * - Sección 2: Composición unificada de «Datos de riesgo» (pregunta + 2 indicadores a la izquierda + gráfico circular a la derecha).
+     * - Sección 3: Subcategoría «Según el nivel de dificultad» ordenada 1. Verde -> 2. Amarillo -> 3. Rojo sin porcentajes.
+     * - Sección 4: «Observaciones generales» con los nuevos nombres y únicamente la cantidad afirmativa.
+     */
     renderQuantitativeStats(details, record) {
         const d = details.difficultyStats || {};
         const u = details.urbanAspects || {};
 
-        if (details.isValparaisoSurvey) {
-            const fmtNum = (val) => (val !== null && val !== undefined)
-                ? `${val.toFixed(2).replace(".", ",")} / 5`
-                : null;
+        const mayorCount = Math.max(0, Number(d.mayorDificultad) || 0);
+        const menorCount = Math.max(0, Number(d.menorDificultad) || 0);
+        const circularChartHtml = this.buildRiskCircularChartSvg(mayorCount, menorCount);
 
-            const mediaGenStr = fmtNum(d.mediaDificultad);
-            const mediaMayorStr = fmtNum(d.mediaEnMayor);
+        // Sección 3: «Según el nivel de dificultad» en orden estricto 1. Verde (Fácil) -> 2. Amarillo (Intermedio) -> 3. Rojo (Difícil),
+        // manteniendo los valores absolutos y eliminando por completo los porcentajes debajo del número.
+        const greenCount = Math.max(0, Number(record.green) || 0);
+        const yellowCount = Math.max(0, Number(record.yellow) || 0);
+        const redCount = Math.max(0, Number(record.red) || 0);
 
-            const mediaGeneralHtml = mediaGenStr
-                ? `<span class="stat-value">${mediaGenStr}</span>`
-                : `<span class="stat-value is-unavailable">Sin datos suficientes</span>`;
+        const orderedLevels = [
+            { label: "Fácil", count: greenCount, colorCls: "level-green" },
+            { label: "Intermedio", count: yellowCount, colorCls: "level-yellow" },
+            { label: "Difícil", count: redCount, colorCls: "level-red" }
+        ];
 
-            const mediaMayorHtml = mediaMayorStr
-                ? `<span class="stat-value">${mediaMayorStr}</span>`
-                : `<span class="stat-value is-unavailable">Sin menciones en mayor dif.</span>`;
-
-            const levelsHtml = (d.distribucionNiveles || [])
-                .map((item) => `
-                    <div class="diff-level-cell ${item.count > 0 ? "has-count" : ""}">
-                        <span class="diff-level-num">Nivel ${item.nivel}</span>
-                        <span class="diff-level-val">${item.count}</span>
-                        <span class="diff-level-pct">${item.pct.toFixed(0)}%</span>
-                    </div>
-                `)
-                .join("");
-
-            this.difficultyStatsEl.innerHTML = `
-                <div class="stat-row">
-                    <span class="stat-icon" aria-hidden="true">${PANEL_ICONS.mayorDificultad}</span>
-                    <span class="stat-label">Menciones en mayor dificultad</span>
-                    <span class="stat-value">${d.mayorDificultad}</span>
+        const levelsHtml = orderedLevels
+            .map((item) => `
+                <div class="diff-level-cell ${item.colorCls} ${item.count > 0 ? "has-count" : ""}">
+                    <span class="diff-level-num">${item.label}</span>
+                    <span class="diff-level-val">${item.count}</span>
                 </div>
-                <div class="stat-row">
-                    <span class="stat-icon" aria-hidden="true">${PANEL_ICONS.menorDificultad}</span>
-                    <span class="stat-label">Menciones en menor dificultad</span>
-                    <span class="stat-value">${d.menorDificultad}</span>
-                </div>
-                <div class="stat-row">
-                    <span class="stat-icon" aria-hidden="true">${PANEL_ICONS.mediaDificultad}</span>
-                    <span class="stat-label">Promedio de dificultad (${d.totalEncuestasAsociadas} enc.)</span>
-                    ${mediaGeneralHtml}
-                </div>
-                <div class="stat-row">
-                    <span class="stat-icon" aria-hidden="true">${PANEL_ICONS.mediaDificultad}</span>
-                    <span class="stat-label">Promedio en mayor dificultad</span>
-                    ${mediaMayorHtml}
-                </div>
-                <div class="difficulty-levels-row">
-                    <div class="difficulty-levels-header">
-                        <span>Distribución por niveles (Escala 1 a 5)</span>
-                        <span>n = ${d.totalEncuestasAsociadas}</span>
-                    </div>
-                    <div class="difficulty-levels-grid">
-                        ${levelsHtml}
+            `)
+            .join("");
+
+        this.difficultyStatsEl.innerHTML = `
+            <div class="risk-perception-card">
+                <div class="risk-perception-left">
+                    <p class="risk-question">¿Cómo se percibe la dificultad de tránsito de la calle?</p>
+                    <div class="risk-indicators-list">
+                        <div class="risk-indicator-row">
+                            <span class="risk-indicator-label">Difícil para transitar</span>
+                            <span class="risk-count-box box-red">${mayorCount}</span>
+                        </div>
+                        <div class="risk-indicator-row">
+                            <span class="risk-indicator-label">Fácil para transitar</span>
+                            <span class="risk-count-box box-green">${menorCount}</span>
+                        </div>
                     </div>
                 </div>
-            `;
-        } else {
-            const mayorHtml = (d.mayorDificultad !== null && d.mayorDificultad !== undefined)
-                ? `<span class="stat-value">${d.mayorDificultad}</span>`
-                : `<span class="stat-value is-unavailable">Sin datos</span>`;
-
-            const menorHtml = (d.menorDificultad !== null && d.menorDificultad !== undefined)
-                ? `<span class="stat-value">${d.menorDificultad}</span>`
-                : `<span class="stat-value is-unavailable">Sin datos</span>`;
-
-            const mediaHtml = (d.mediaDificultad !== null && d.mediaDificultad !== undefined)
-                ? `<span class="stat-value">${d.mediaDificultad.toFixed(2).replace(".", ",")}</span>`
-                : `<span class="stat-value is-unavailable">Sin datos</span>`;
-
-            this.difficultyStatsEl.innerHTML = `
-                <div class="stat-row">
-                    <span class="stat-icon" aria-hidden="true">${PANEL_ICONS.mayorDificultad}</span>
-                    <span class="stat-label">Veces en mayor dificultad</span>
-                    ${mayorHtml}
+                <div class="risk-perception-chart">
+                    ${circularChartHtml}
                 </div>
-                <div class="stat-row">
-                    <span class="stat-icon" aria-hidden="true">${PANEL_ICONS.menorDificultad}</span>
-                    <span class="stat-label">Veces en menor dificultad</span>
-                    ${menorHtml}
+            </div>
+            <div class="difficulty-levels-row">
+                <div class="difficulty-levels-header">
+                    <span>Según el nivel de dificultad</span>
                 </div>
-                <div class="stat-row">
-                    <span class="stat-icon" aria-hidden="true">${PANEL_ICONS.mediaDificultad}</span>
-                    <span class="stat-label">Media de dificultad percibida</span>
-                    ${mediaHtml}
+                <div class="difficulty-levels-grid">
+                    ${levelsHtml}
                 </div>
-            `;
-        }
+            </div>
+        `;
 
+        // Sección 4: «Observaciones generales» con los nuevos nombres, sin porcentajes, sin "Sí:" y sin "No"
         const urbanItems = [
-            { icon: PANEL_ICONS.veredas, label: "Estado de calles y veredas", data: u.estadoCallesVeredas },
-            { icon: PANEL_ICONS.cruces, label: "Cruces y orientación", data: u.crucesOrientacion },
-            { icon: PANEL_ICONS.ruido, label: "Ruido", data: u.ruido },
-            { icon: PANEL_ICONS.iluminacion, label: "Iluminación", data: u.iluminacion },
-            { icon: PANEL_ICONS.descanso, label: "Espacios de descanso", data: u.espaciosDescanso }
+            { icon: PANEL_ICONS.veredas, label: "Calles en reparación o mal estado", data: u.estadoCallesVeredas },
+            { icon: PANEL_ICONS.cruces, label: "Cruce peatonal confuso", data: u.crucesOrientacion },
+            { icon: PANEL_ICONS.ruido, label: "Contaminación auditiva", data: u.ruido },
+            { icon: PANEL_ICONS.iluminacion, label: "Falta de iluminación", data: u.iluminacion },
+            { icon: PANEL_ICONS.descanso, label: "Falta de espacios de descanso", data: u.espaciosDescanso }
         ];
 
         this.urbanStatsEl.innerHTML = urbanItems
             .map((item) => {
-                if (!item.data) {
-                    return `
-                        <div class="stat-row">
-                            <span class="stat-icon" aria-hidden="true">${item.icon}</span>
-                            <span class="stat-label">${item.label}</span>
-                            <span class="stat-value is-unavailable">Sin datos suficientes</span>
-                        </div>
-                    `;
-                }
-                const si = item.data.si;
-                const no = item.data.no;
-                const hasPct = typeof item.data.pctSi === "number";
-                const pctSiHtml = hasPct ? `<span class="yn-pct">(${item.data.pctSi.toFixed(0)}%)</span>` : "";
-                const pctNoHtml = hasPct ? `<span class="yn-pct">(${item.data.pctNo.toFixed(0)}%)</span>` : "";
+                const si = (item.data && typeof item.data.si === "number")
+                    ? Math.max(0, item.data.si)
+                    : 0;
 
                 return `
                     <div class="stat-row">
                         <span class="stat-icon" aria-hidden="true">${item.icon}</span>
                         <span class="stat-label">${item.label}</span>
-                        <span class="stat-yesno">
-                            <span class="yn-pill yn-yes ${si > 0 ? "has-yes" : ""}">Sí: <strong>${si}</strong>${pctSiHtml}</span>
-                            <span class="yn-pill yn-no">No: <strong>${no}</strong>${pctNoHtml}</span>
-                        </span>
+                        <span class="obs-count-badge ${si > 0 ? "has-count" : ""}">${si}</span>
                     </div>
                 `;
             })
             .join("");
+    }
+
+    /**
+     * Renderiza una lista de comentarios con límite inicial configurable y botón independiente
+     * «Ver más comentarios» / «Ver menos comentarios» (Sección 5).
+     */
+    renderExpandableCommentCategory(containerEl, list, cardClass, emptyText, stateKey, initialVisibleCount, quoteWrap = true) {
+        if (!containerEl) return;
+        containerEl.innerHTML = "";
+
+        if (!list || list.length === 0) {
+            containerEl.innerHTML = `<div class="comments-empty">${emptyText}</div>`;
+            return;
+        }
+
+        const isExpanded = Boolean(this.expandedComments[stateKey]);
+        const visibleComments = isExpanded ? list : list.slice(0, initialVisibleCount);
+
+        visibleComments.forEach((text) => {
+            const article = document.createElement("article");
+            article.className = `comment-card ${cardClass}`;
+            article.textContent = quoteWrap ? `“${text}”` : text;
+            containerEl.appendChild(article);
+        });
+
+        if (list.length > initialVisibleCount) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "comments-toggle-btn";
+            btn.textContent = isExpanded ? "Ver menos comentarios" : "Ver más comentarios";
+            btn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                this.expandedComments[stateKey] = !this.expandedComments[stateKey];
+                this.renderExpandableCommentCategory(
+                    containerEl,
+                    list,
+                    cardClass,
+                    emptyText,
+                    stateKey,
+                    initialVisibleCount,
+                    quoteWrap
+                );
+            });
+            containerEl.appendChild(btn);
+        }
     }
 
     renderComments(details) {
@@ -7513,28 +7612,41 @@ class StreetInfoPanelController {
         const posList = details.comentariosPositivos || [];
         const mixList = details.comentariosMixtos || [];
 
-        if (negList.length === 0) {
-            this.commentsNegEl.innerHTML = `<div class="comments-empty">No hay comentarios negativos específicos registrados para esta calle.</div>`;
-        } else {
-            this.commentsNegEl.innerHTML = negList
-                .map((text) => `<article class="comment-card comment-neg">“${text}”</article>`)
-                .join("");
-        }
+        // 5.1. Comentarios negativos y positivos: mostrar inicialmente los primeros 3 comentarios
+        this.renderExpandableCommentCategory(
+            this.commentsNegEl,
+            negList,
+            "comment-neg",
+            "No hay comentarios negativos específicos registrados para esta calle.",
+            "neg",
+            3,
+            true
+        );
 
-        if (posList.length === 0) {
-            this.commentsPosEl.innerHTML = `<div class="comments-empty">No hay comentarios positivos específicos registrados para esta calle.</div>`;
-        } else {
-            this.commentsPosEl.innerHTML = posList
-                .map((text) => `<article class="comment-card comment-pos">“${text}”</article>`)
-                .join("");
-        }
+        this.renderExpandableCommentCategory(
+            this.commentsPosEl,
+            posList,
+            "comment-pos",
+            "No hay comentarios positivos específicos registrados para esta calle.",
+            "pos",
+            3,
+            true
+        );
 
+        // 5.2. Opiniones mixtas: no mostrar ningún comentario inicialmente (initialVisibleCount = 0),
+        // manteniendo únicamente el botón «Ver más comentarios» hasta que el usuario lo pulse
         if (this.commentsMixWrapEl && this.commentsMixEl) {
-            if (details.isValparaisoSurvey && mixList.length > 0) {
+            if (mixList.length > 0) {
                 this.commentsMixWrapEl.style.display = "flex";
-                this.commentsMixEl.innerHTML = mixList
-                    .map((text) => `<article class="comment-card comment-mix">${text}</article>`)
-                    .join("");
+                this.renderExpandableCommentCategory(
+                    this.commentsMixEl,
+                    mixList,
+                    "comment-mix",
+                    "No hay opiniones mixtas registradas para esta calle.",
+                    "mix",
+                    0,
+                    false
+                );
             } else {
                 this.commentsMixWrapEl.style.display = "none";
                 this.commentsMixEl.innerHTML = "";
@@ -7542,16 +7654,13 @@ class StreetInfoPanelController {
         }
     }
 
+    /**
+     * Sección 6: Limpieza de las categorías «Comentarios» y «Emociones»
+     * (elimina por completo las etiquetas laterales "Mayor", "Menor", "Cruce", "Ref.", etc.).
+     */
     renderSecondaryMetadata(details) {
         const aspects = details.otrosAspectos || [];
         const emotions = details.emociones || [];
-
-        const getCtxClass = (ctx) => {
-            if (ctx === "Mayor") return "ctx-mayor";
-            if (ctx === "Menor") return "ctx-menor";
-            if (ctx === "Cruce") return "ctx-cruce";
-            return "ctx-general";
-        };
 
         if (aspects.length === 0) {
             this.otherAspectsEl.innerHTML = `<span class="comments-empty">Sin observaciones adicionales registradas</span>`;
@@ -7560,7 +7669,6 @@ class StreetInfoPanelController {
                 .map((item) => `
                     <span class="meta-tag">
                         <span>${item.texto}</span>
-                        <span class="meta-tag-ctx ${getCtxClass(item.contexto)}">${item.contexto}</span>
                     </span>
                 `)
                 .join("");
@@ -7573,7 +7681,6 @@ class StreetInfoPanelController {
                 .map((item) => `
                     <span class="meta-tag">
                         <span>${item.texto}</span>
-                        <span class="meta-tag-ctx ${getCtxClass(item.contexto)}">${item.contexto}</span>
                     </span>
                 `)
                 .join("");
@@ -7591,6 +7698,306 @@ class StreetInfoPanelController {
         if (notifyCallback && typeof this.onPanelCloseCallback === "function") {
             this.onPanelCloseCallback();
         }
+    }
+}
+
+// ==========================================================
+// 10.5. CONTROLADOR DEL PANEL INFORMATIVO DINÁMICO DE HOVER (Sección 7)
+// ==========================================================
+
+class BandHoverPreviewController {
+    constructor() {
+        this.el = document.getElementById("band-hover-preview");
+        this.activeBand = null;
+        this.state = "HIDDEN"; // "HIDDEN" | "VISIBLE" | "HIDING" | "COLLAPSING_SELECT"
+        this.typingProgress = 0.0;
+        this.typingDuration = 0.24; // Escritura progresiva fluida y rápida (~240ms)
+
+        this.currentScreenX = -9999;
+        this.currentScreenY = -9999;
+        this.hasScreenPos = false;
+        this.lastWorldTrackPoint = new THREE.Vector3();
+        this.projVec = new THREE.Vector3();
+
+        this.cachedData = null;
+        this.domRefs = null;
+        this.buildInternalDOM();
+    }
+
+    buildInternalDOM() {
+        if (!this.el) return;
+        this.el.innerHTML = `
+            <div class="hover-preview-top">
+                <div class="hover-preview-street" id="hover-preview-street"></div>
+                <div class="hover-preview-colors">
+                    <span class="hover-preview-total" id="hover-preview-total"></span>
+                    <div class="hover-preview-color-bar" id="hover-preview-color-bar"></div>
+                </div>
+            </div>
+            <div class="hover-preview-difficulty" id="hover-preview-difficulty">
+                <div class="hover-preview-diff-labels">
+                    <span class="hover-diff-tag tag-red" id="hover-diff-hard-label"></span>
+                    <span class="hover-diff-tag tag-green" id="hover-diff-easy-label"></span>
+                </div>
+                <div class="hover-preview-diff-bar" id="hover-preview-diff-bar"></div>
+            </div>
+        `;
+
+        this.domRefs = {
+            streetEl: this.el.querySelector("#hover-preview-street"),
+            totalEl: this.el.querySelector("#hover-preview-total"),
+            colorBarEl: this.el.querySelector("#hover-preview-color-bar"),
+            diffSectionEl: this.el.querySelector("#hover-preview-difficulty"),
+            hardLabelEl: this.el.querySelector("#hover-diff-hard-label"),
+            easyLabelEl: this.el.querySelector("#hover-diff-easy-label"),
+            diffBarEl: this.el.querySelector("#hover-preview-diff-bar")
+        };
+    }
+
+    showOrUpdateForBand(band, worldTrackPoint = null) {
+        if (!this.el || !this.domRefs || !band || !band.isFilterEnabled) {
+            this.hideOnLeave();
+            return;
+        }
+
+        // Si la banda ya está seleccionada, el panel de hover no debe mostrarse ni interferir con el panel derecho
+        if (band.isSelected) {
+            if (this.state !== "COLLAPSING_SELECT" && this.state !== "HIDDEN") {
+                this.hideOnLeave();
+            }
+            return;
+        }
+
+        if (worldTrackPoint) {
+            this.lastWorldTrackPoint.copy(worldTrackPoint);
+        } else {
+            this.lastWorldTrackPoint.set(band.config.position.x, band.currentElevation + 0.8, band.config.position.z);
+        }
+
+        if (this.activeBand !== band) {
+            this.activeBand = band;
+            this.typingProgress = 0.0;
+            this.prepareBandData(band);
+        }
+
+        if (this.state !== "VISIBLE") {
+            this.state = "VISIBLE";
+            this.el.classList.remove("is-hiding", "is-collapsing-select");
+            this.el.classList.add("is-visible");
+            this.el.setAttribute("aria-hidden", "false");
+        }
+    }
+
+    prepareBandData(band) {
+        const record = band.getDataRecord();
+        if (!record) return;
+
+        const details = band.dataEngine.getStreetDetails(band.id);
+        const d = (details && details.difficultyStats) || {};
+
+        const green = Math.max(0, Number(record.green) || 0);
+        const yellow = Math.max(0, Number(record.yellow) || 0);
+        const red = Math.max(0, Number(record.red) || 0);
+        const totalColors = green + yellow + red;
+
+        const pctG = totalColors > 0 ? (green / totalColors) * 100 : 0;
+        const pctY = totalColors > 0 ? (yellow / totalColors) * 100 : 0;
+        const pctR = totalColors > 0 ? (red / totalColors) * 100 : 0;
+
+        const mayorCount = Math.max(0, Number(d.mayorDificultad) || 0);
+        const menorCount = Math.max(0, Number(d.menorDificultad) || 0);
+        const totalDiff = mayorCount + menorCount;
+
+        const pctHard = totalDiff > 0 ? (mayorCount / totalDiff) * 100 : 0;
+        const pctEasy = totalDiff > 0 ? (menorCount / totalDiff) * 100 : 0;
+
+        const titleColor = record.visualColor.clone();
+        const hsl = { h: 0, s: 0, l: 0 };
+        titleColor.getHSL(hsl);
+        titleColor.setHSL(hsl.h, Math.max(0.65, hsl.s), Math.max(0.64, hsl.l));
+        const titleHex = `#${titleColor.getHexString()}`;
+
+        this.cachedData = {
+            name: record.name,
+            titleHex,
+            green,
+            yellow,
+            red,
+            totalColors,
+            pctG,
+            pctY,
+            pctR,
+            mayorCount,
+            menorCount,
+            totalDiff,
+            pctHard,
+            pctEasy
+        };
+
+        this.domRefs.streetEl.style.color = titleHex;
+
+        // Construir segmentos reales de la barra cromática (Verde -> Amarillo -> Rojo, sin inventar colores con 0)
+        this.domRefs.colorBarEl.innerHTML = "";
+        [
+            { count: green, pct: pctG, cls: "dist-green" },
+            { count: yellow, pct: pctY, cls: "dist-yellow" },
+            { count: red, pct: pctR, cls: "dist-red" }
+        ].forEach((seg) => {
+            if (seg.count > 0 && seg.pct > 0) {
+                const segEl = document.createElement("div");
+                segEl.className = `dist-segment ${seg.cls}`;
+                segEl.dataset.targetWidth = seg.pct.toFixed(2);
+                segEl.style.width = "0%";
+                this.domRefs.colorBarEl.appendChild(segEl);
+            }
+        });
+
+        // Construir segmentos reales de la barra de dificultad de tránsito (Difícil en rojo vs Fácil en verde)
+        this.domRefs.diffBarEl.innerHTML = "";
+        if (mayorCount > 0 && pctHard > 0) {
+            const hardSeg = document.createElement("div");
+            hardSeg.className = "hover-diff-seg seg-red";
+            hardSeg.dataset.targetWidth = pctHard.toFixed(2);
+            hardSeg.style.width = "0%";
+            this.domRefs.diffBarEl.appendChild(hardSeg);
+        }
+        if (menorCount > 0 && pctEasy > 0) {
+            const easySeg = document.createElement("div");
+            easySeg.className = "hover-diff-seg seg-green";
+            easySeg.dataset.targetWidth = pctEasy.toFixed(2);
+            easySeg.style.width = "0%";
+            this.domRefs.diffBarEl.appendChild(easySeg);
+        }
+
+        this.applyTypingFrame(0.0);
+    }
+
+    applyTypingFrame(progress) {
+        if (!this.cachedData || !this.domRefs) return;
+        const d = this.cachedData;
+        const p = THREE.MathUtils.clamp(progress, 0, 1);
+
+        // A. Escritura progresiva rápida del nombre de la calle
+        const nameChars = Math.max(1, Math.ceil(d.name.length * THREE.MathUtils.clamp(p / 0.78, 0, 1)));
+        const typedName = d.name.slice(0, nameChars);
+        if (p < 0.98) {
+            this.domRefs.streetEl.innerHTML = `${typedName}<span class="hover-typing-cursor"></span>`;
+        } else {
+            this.domRefs.streetEl.textContent = d.name;
+        }
+
+        // B. Total de respuestas por colores + llenado progresivo de la mini barra cromática
+        const totalTextFull = `${d.totalColors} resp.`;
+        const totalChars = Math.ceil(totalTextFull.length * THREE.MathUtils.clamp((p - 0.10) / 0.75, 0, 1));
+        this.domRefs.totalEl.textContent = totalTextFull.slice(0, totalChars);
+
+        const barEase = 1 - Math.pow(1 - p, 2.4);
+        const colorSegs = this.domRefs.colorBarEl.children;
+        for (let i = 0; i < colorSegs.length; i++) {
+            const targetW = parseFloat(colorSegs[i].dataset.targetWidth || "0");
+            colorSegs[i].style.width = `${(targetW * barEase).toFixed(2)}%`;
+        }
+
+        // C. Barra horizontal de dificultad de tránsito (Difícil de transitar en rojo vs Fácil de transitar en verde)
+        const hardFull = `Difícil de transitar: ${d.mayorCount}`;
+        const easyFull = `Fácil de transitar: ${d.menorCount}`;
+        const labelP = THREE.MathUtils.clamp((p - 0.16) / 0.84, 0, 1);
+
+        this.domRefs.hardLabelEl.textContent = d.mayorCount > 0 || d.totalDiff === 0
+            ? hardFull.slice(0, Math.ceil(hardFull.length * labelP))
+            : "";
+        this.domRefs.easyLabelEl.textContent = d.menorCount > 0 || d.totalDiff === 0
+            ? easyFull.slice(0, Math.ceil(easyFull.length * labelP))
+            : "";
+
+        const diffSegs = this.domRefs.diffBarEl.children;
+        for (let i = 0; i < diffSegs.length; i++) {
+            const targetW = parseFloat(diffSegs[i].dataset.targetWidth || "0");
+            diffSegs[i].style.width = `${(targetW * barEase).toFixed(2)}%`;
+        }
+    }
+
+    /**
+     * Sección 7.3: Animación rápida de contracción sobre sí mismo cuando la banda en hover
+     * pasa a estado seleccionado mediante un clic.
+     */
+    collapseOnSelect() {
+        if (!this.el) return;
+        this.activeBand = null;
+        this.state = "COLLAPSING_SELECT";
+        this.el.classList.remove("is-visible", "is-hiding");
+        this.el.classList.add("is-collapsing-select");
+        this.el.setAttribute("aria-hidden", "true");
+    }
+
+    hideOnLeave() {
+        if (!this.el || this.state === "HIDDEN" || this.state === "COLLAPSING_SELECT") {
+            this.activeBand = null;
+            return;
+        }
+        this.activeBand = null;
+        this.state = "HIDING";
+        this.el.classList.remove("is-visible", "is-collapsing-select");
+        this.el.classList.add("is-hiding");
+        this.el.setAttribute("aria-hidden", "true");
+    }
+
+    update(dt, camera) {
+        if (!this.el || this.state !== "VISIBLE" || !this.activeBand) return;
+
+        if (this.typingProgress < 1.0) {
+            this.typingProgress = Math.min(1.0, this.typingProgress + dt / Math.max(0.08, this.typingDuration));
+            this.applyTypingFrame(this.typingProgress);
+        }
+
+        if (!camera) return;
+
+        // Anclar visualmente el panel a un costado de la banda activa proyectando su posición 3D a pantalla
+        const band = this.activeBand;
+        const isH = band.config.orientation === "horizontal";
+        const anchorX3D = isH
+            ? THREE.MathUtils.lerp(band.config.position.x, this.lastWorldTrackPoint.x, 0.45)
+            : band.config.position.x + band.currentLateral;
+        const anchorZ3D = isH
+            ? band.config.position.z + band.currentLateral
+            : THREE.MathUtils.lerp(band.config.position.z, this.lastWorldTrackPoint.z, 0.45);
+        const anchorY3D = Math.max(0.8, band.currentElevation * 0.85 + 1.15);
+
+        this.projVec.set(anchorX3D, anchorY3D, anchorZ3D);
+        this.projVec.project(camera);
+
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const screenX = (this.projVec.x * 0.5 + 0.5) * vw;
+        const screenY = (-this.projVec.y * 0.5 + 0.5) * vh;
+
+        const cardW = 286;
+        const cardH = 124;
+        const sideOffset = 34;
+
+        // Colocar al costado derecho de la banda; si está cerca del borde derecho, colocar al costado izquierdo
+        let targetX = screenX + sideOffset;
+        if (targetX + cardW > vw - 24) {
+            targetX = screenX - cardW - sideOffset;
+        }
+        let targetY = screenY - cardH * 0.55;
+
+        // Mantener dentro de los márgenes visibles de la ventana
+        targetX = THREE.MathUtils.clamp(targetX, 18, Math.max(18, vw - cardW - 18));
+        targetY = THREE.MathUtils.clamp(targetY, 72, Math.max(72, vh - cardH - 18));
+
+        if (!this.hasScreenPos) {
+            this.currentScreenX = targetX;
+            this.currentScreenY = targetY;
+            this.hasScreenPos = true;
+        } else {
+            const follow = dt > 0 ? (1 - Math.exp(-18 * dt)) : 1.0;
+            this.currentScreenX = THREE.MathUtils.lerp(this.currentScreenX, targetX, follow);
+            this.currentScreenY = THREE.MathUtils.lerp(this.currentScreenY, targetY, follow);
+        }
+
+        this.el.style.setProperty("--hx", `${this.currentScreenX.toFixed(1)}px`);
+        this.el.style.setProperty("--hy", `${this.currentScreenY.toFixed(1)}px`);
     }
 }
 
@@ -7624,6 +8031,9 @@ class BandInteractionManager {
         this.hasValidPointer = false;
         this.horizontalPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
         this.planeHitPoint = new THREE.Vector3();
+
+        // Panel informativo dinámico de vista previa al hacer hover sobre una banda (Sección 7)
+        this.hoverPreview = new BandHoverPreviewController();
 
         this.bindEvents();
     }
@@ -7743,6 +8153,11 @@ class BandInteractionManager {
         this.isInfoPanelOpen = true;
         this.activePanelTab = "informacion";
 
+        // Contraer rápidamente sobre sí mismo el panel informativo de hover al seleccionar la banda (Sección 7.3)
+        if (this.hoverPreview) {
+            this.hoverPreview.collapseOnSelect();
+        }
+
         // Centrar la cúspide del arco en el centro geométrico de la banda seleccionada,
         // alineada con la etiqueta elevada y centrada (Sección 3)
         band.targetNormU = 0.5;
@@ -7802,6 +8217,9 @@ class BandInteractionManager {
             this.hoverExitGraceElapsed = 0;
             this.returningLockedBand = prevHover;
             prevHover.onCursorLeave();
+        }
+        if (this.hoverPreview) {
+            this.hoverPreview.hideOnLeave();
         }
         this.domElement.classList.remove("is-hovering-band");
     }
@@ -7908,6 +8326,10 @@ class BandInteractionManager {
                 this.hoverExitGraceElapsed = 0;
                 const trackPoint = hoverHits.length > 0 ? hoverHits[0].point : bestCorridorPoint;
                 band.onCursorHover(trackPoint);
+                if (this.hoverPreview) {
+                    this.hoverPreview.showOrUpdateForBand(band, trackPoint);
+                    this.hoverPreview.update(dt, this.camera);
+                }
                 this.domElement.classList.add("is-hovering-band");
                 return;
             }
@@ -7916,6 +8338,9 @@ class BandInteractionManager {
             const graceLimit = SCENE_CONFIG.bandDefaults.hoverExitGraceDuration || 0.11;
             this.hoverExitGraceElapsed += dt;
             if (this.hoverExitGraceElapsed < graceLimit) {
+                if (this.hoverPreview) {
+                    this.hoverPreview.update(dt, this.camera);
+                }
                 this.domElement.classList.add("is-hovering-band");
                 return;
             }
@@ -7970,6 +8395,10 @@ class BandInteractionManager {
 
         this.hoveredBand = bestBand;
         this.hoveredBand.onCursorHover(bestPoint);
+        if (this.hoverPreview) {
+            this.hoverPreview.showOrUpdateForBand(this.hoveredBand, bestPoint);
+            this.hoverPreview.update(dt, this.camera);
+        }
         this.domElement.classList.add("is-hovering-band");
     }
 }

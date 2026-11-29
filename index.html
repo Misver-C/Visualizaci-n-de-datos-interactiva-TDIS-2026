@@ -71,8 +71,9 @@
                     </button>
                 </div>
 
-                <!-- Barra de distribución cromática segmentada -->
+                <!-- Barra de distribución cromática segmentada con conteos absolutos alineados encima -->
                 <div class="chromatic-distribution">
+                    <div class="distribution-counts" id="panel-distribution-counts" aria-label="Cantidad de respuestas por color"></div>
                     <div class="distribution-bar" id="panel-distribution-bar" role="img" aria-label="Distribución porcentual de respuestas"></div>
                     <div class="distribution-legend" id="panel-distribution-legend"></div>
                 </div>
@@ -87,7 +88,7 @@
                 </section>
 
                 <section class="panel-section" aria-labelledby="section-urban-title">
-                    <h3 class="section-title" id="section-urban-title">Observaciones físicas y sensoriales</h3>
+                    <h3 class="section-title" id="section-urban-title">Observaciones generales</h3>
                     <div class="stats-rows" id="panel-urban-stats"></div>
                 </section>
 
@@ -112,7 +113,7 @@
                     <div class="comments-block comments-block-pos" id="panel-comments-mixed-wrap" style="display: none;">
                         <h3 class="section-title" id="section-comments-mix-title">
                             <span class="title-dot dot-mix" aria-hidden="true"></span>
-                            Comentarios medios
+                            Opiniones mixtas
                         </h3>
                         <div class="comments-list" id="panel-comments-mixed"></div>
                     </div>
@@ -132,6 +133,9 @@
                 </section>
             </div>
         </aside>
+
+        <!-- Panel informativo contextual de vista previa al hacer hover sobre una banda -->
+        <aside class="band-hover-preview" id="band-hover-preview" aria-hidden="true" aria-label="Vista previa rápida de la calle"></aside>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
