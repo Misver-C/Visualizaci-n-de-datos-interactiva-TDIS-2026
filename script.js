@@ -289,7 +289,18 @@ const BUENOS_AIRES_STREET_DETAILS = {
     "banda-av-corrientes": {
         id: "banda-av-corrientes",
         name: "Av. Corrientes",
-        difficultyStats: { mayorDificultad: 9, menorDificultad: 1, mediaDificultad: 2.11 },
+        difficultyStats: {
+            mayorDificultad: 9,
+            menorDificultad: 1,
+            mediaDificultad: 2.11,
+            distribucionNiveles: [
+                { nivel: 1, count: 4 },
+                { nivel: 2, count: 2 },
+                { nivel: 3, count: 1 },
+                { nivel: 4, count: 2 },
+                { nivel: 5, count: 0 }
+            ]
+        },
         urbanAspects: {
             estadoCallesVeredas: { si: 0, no: 10 },
             crucesOrientacion: { si: 2, no: 8 },
@@ -337,7 +348,18 @@ const BUENOS_AIRES_STREET_DETAILS = {
     "banda-cerrito": {
         id: "banda-cerrito",
         name: "Cerrito",
-        difficultyStats: { mayorDificultad: 5, menorDificultad: 5, mediaDificultad: 2.60 },
+        difficultyStats: {
+            mayorDificultad: 5,
+            menorDificultad: 5,
+            mediaDificultad: 2.60,
+            distribucionNiveles: [
+                { nivel: 1, count: 1 },
+                { nivel: 2, count: 2 },
+                { nivel: 3, count: 0 },
+                { nivel: 4, count: 2 },
+                { nivel: 5, count: 0 }
+            ]
+        },
         urbanAspects: {
             estadoCallesVeredas: { si: 0, no: 10 },
             crucesOrientacion: { si: 3, no: 7 },
@@ -387,7 +409,18 @@ const BUENOS_AIRES_STREET_DETAILS = {
     "banda-libertad": {
         id: "banda-libertad",
         name: "Libertad",
-        difficultyStats: { mayorDificultad: 4, menorDificultad: 5, mediaDificultad: 1.00 },
+        difficultyStats: {
+            mayorDificultad: 4,
+            menorDificultad: 5,
+            mediaDificultad: 1.00,
+            distribucionNiveles: [
+                { nivel: 1, count: 4 },
+                { nivel: 2, count: 0 },
+                { nivel: 3, count: 0 },
+                { nivel: 4, count: 0 },
+                { nivel: 5, count: 0 }
+            ]
+        },
         urbanAspects: {
             estadoCallesVeredas: { si: 0, no: 9 },
             crucesOrientacion: { si: 0, no: 9 },
@@ -433,7 +466,18 @@ const BUENOS_AIRES_STREET_DETAILS = {
     "banda-uruguay": {
         id: "banda-uruguay",
         name: "Uruguay",
-        difficultyStats: { mayorDificultad: 4, menorDificultad: 1, mediaDificultad: 2.00 },
+        difficultyStats: {
+            mayorDificultad: 4,
+            menorDificultad: 1,
+            mediaDificultad: 2.00,
+            distribucionNiveles: [
+                { nivel: 1, count: 1 },
+                { nivel: 2, count: 2 },
+                { nivel: 3, count: 1 },
+                { nivel: 4, count: 0 },
+                { nivel: 5, count: 0 }
+            ]
+        },
         urbanAspects: {
             estadoCallesVeredas: { si: 0, no: 5 },
             crucesOrientacion: { si: 1, no: 4 },
@@ -469,7 +513,18 @@ const BUENOS_AIRES_STREET_DETAILS = {
     "banda-talcahuano": {
         id: "banda-talcahuano",
         name: "Talcahuano",
-        difficultyStats: { mayorDificultad: 3, menorDificultad: 12, mediaDificultad: 1.33 },
+        difficultyStats: {
+            mayorDificultad: 3,
+            menorDificultad: 12,
+            mediaDificultad: 1.33,
+            distribucionNiveles: [
+                { nivel: 1, count: 2 },
+                { nivel: 2, count: 1 },
+                { nivel: 3, count: 0 },
+                { nivel: 4, count: 0 },
+                { nivel: 5, count: 0 }
+            ]
+        },
         urbanAspects: {
             estadoCallesVeredas: { si: 1, no: 14 },
             crucesOrientacion: { si: 1, no: 14 },
@@ -528,7 +583,18 @@ const BUENOS_AIRES_STREET_DETAILS = {
     "banda-av-cordoba": {
         id: "banda-av-cordoba",
         name: "Av. Córdoba",
-        difficultyStats: { mayorDificultad: 3, menorDificultad: 2, mediaDificultad: 2.33 },
+        difficultyStats: {
+            mayorDificultad: 3,
+            menorDificultad: 2,
+            mediaDificultad: 2.33,
+            distribucionNiveles: [
+                { nivel: 1, count: 0 },
+                { nivel: 2, count: 2 },
+                { nivel: 3, count: 1 },
+                { nivel: 4, count: 0 },
+                { nivel: 5, count: 0 }
+            ]
+        },
         urbanAspects: {
             estadoCallesVeredas: { si: 0, no: 5 },
             crucesOrientacion: { si: 1, no: 4 },
@@ -561,7 +627,18 @@ const BUENOS_AIRES_STREET_DETAILS = {
     "banda-lavalle": {
         id: "banda-lavalle",
         name: "Lavalle",
-        difficultyStats: { mayorDificultad: 3, menorDificultad: 5, mediaDificultad: 1.00 },
+        difficultyStats: {
+            mayorDificultad: 3,
+            menorDificultad: 5,
+            mediaDificultad: 1.00,
+            distribucionNiveles: [
+                { nivel: 1, count: 3 },
+                { nivel: 2, count: 0 },
+                { nivel: 3, count: 0 },
+                { nivel: 4, count: 0 },
+                { nivel: 5, count: 0 }
+            ]
+        },
         urbanAspects: {
             estadoCallesVeredas: { si: 1, no: 7 },
             crucesOrientacion: { si: 0, no: 8 },
@@ -603,7 +680,18 @@ const BUENOS_AIRES_STREET_DETAILS = {
     "banda-tucuman": {
         id: "banda-tucuman",
         name: "Tucumán",
-        difficultyStats: { mayorDificultad: 0, menorDificultad: 11, mediaDificultad: null },
+        difficultyStats: {
+            mayorDificultad: 0,
+            menorDificultad: 11,
+            mediaDificultad: null,
+            distribucionNiveles: [
+                { nivel: 1, count: 0 },
+                { nivel: 2, count: 0 },
+                { nivel: 3, count: 0 },
+                { nivel: 4, count: 0 },
+                { nivel: 5, count: 0 }
+            ]
+        },
         urbanAspects: {
             estadoCallesVeredas: { si: 1, no: 10 },
             crucesOrientacion: { si: 0, no: 11 },
@@ -649,7 +737,18 @@ const BUENOS_AIRES_STREET_DETAILS = {
     "banda-viamonte": {
         id: "banda-viamonte",
         name: "Viamonte",
-        difficultyStats: { mayorDificultad: 0, menorDificultad: 10, mediaDificultad: null },
+        difficultyStats: {
+            mayorDificultad: 0,
+            menorDificultad: 10,
+            mediaDificultad: null,
+            distribucionNiveles: [
+                { nivel: 1, count: 0 },
+                { nivel: 2, count: 0 },
+                { nivel: 3, count: 0 },
+                { nivel: 4, count: 0 },
+                { nivel: 5, count: 0 }
+            ]
+        },
         urbanAspects: {
             estadoCallesVeredas: { si: 2, no: 8 },
             crucesOrientacion: { si: 1, no: 9 },
@@ -3313,9 +3412,11 @@ class SecondaryBandStack3D {
             restPositions.set(posAttr.array);
 
             const colorArray = new Float32Array(posAttr.count * 3);
-            const baseColor = layerDesc.color.clone();
-            const topColor = baseColor.clone().offsetHSL(0, 0.02, 0.06);
-            const bottomColor = baseColor.clone().offsetHSL(0, 0.0, -0.04);
+            // Sección 3: Incrementar sutilmente la intensidad cromática de las bandas secundarias
+            // conservando el tono verde, amarillo y rojo de cada nivel sin saturación agresiva
+            const baseColor = layerDesc.color.clone().offsetHSL(0, 0.085, 0.022);
+            const topColor = baseColor.clone().offsetHSL(0, 0.035, 0.068);
+            const bottomColor = baseColor.clone().offsetHSL(0, 0.025, -0.015);
 
             for (let i = 0; i < posAttr.count; i++) {
                 const idx3 = i * 3;
@@ -3330,10 +3431,10 @@ class SecondaryBandStack3D {
 
             const material = new THREE.MeshStandardMaterial({
                 vertexColors: true,
-                roughness: 0.30,
-                metalness: 0.08,
+                roughness: 0.25,
+                metalness: 0.06,
                 emissive: baseColor.clone(),
-                emissiveIntensity: 0.16,
+                emissiveIntensity: 0.22,
                 transparent: true,
                 opacity: 0.0
             });
@@ -3369,8 +3470,18 @@ class SecondaryBandStack3D {
         const maxElev = Math.max(0.01, this.band.config.maxElevation);
         const elevRatio = THREE.MathUtils.clamp(this.band.currentElevation / maxElev, 0, 1);
         const visBlend = this.band.filterVisibility;
+        const isIntroCascade = Boolean(this.band.introCascadeActive);
+        const introDeployP = isIntroCascade
+            ? THREE.MathUtils.clamp(this.band.introSecondaryDeployProgress || 0, 0, 1)
+            : 1.0;
+        const introDropOffset = isIntroCascade ? (this.band.introCurrentDropOffset || 0) : 0.0;
 
-        if (this.band.currentElevation <= 0.012 || visBlend <= 0.01 || this.band.state === "IDLE") {
+        if (
+            this.band.currentElevation <= 0.012 ||
+            visBlend <= 0.01 ||
+            (!isIntroCascade && this.band.state === "IDLE") ||
+            (isIntroCascade && introDeployP <= 0.002)
+        ) {
             if (this.group.visible) {
                 this.group.visible = false;
             }
@@ -3393,7 +3504,7 @@ class SecondaryBandStack3D {
 
         const pulseWave = Math.sin(this.band.continuousGlowPhase) * 0.5 + 0.5;
         const emissiveBoost =
-            (0.09 + 0.07 * this.band.hoverVisualBlend + 0.06 * this.band.continuousGlowBlend * pulseWave) *
+            (0.21 + 0.09 * this.band.hoverVisualBlend + 0.07 * this.band.continuousGlowBlend * pulseWave) *
             visBlend;
 
         for (let k = 0; k < K; k++) {
@@ -3402,17 +3513,27 @@ class SecondaryBandStack3D {
             // k=0 es la capa superior (bajo la banda principal) y k=K-1 la capa inferior (cerca de la superficie)
             const normalizedLayerOrder = K === 1 ? 0.5 : (K - 1 - k) / (K - 1);
 
-            // Despliegue y retracción progresiva en cascada suave
-            const staggerDelay = (k / Math.max(1, K)) * 0.16;
-            const rawLayerT = THREE.MathUtils.clamp(
-                (elevRatio - staggerDelay * 0.36) / Math.max(0.01, 1 - staggerDelay * 0.36),
-                0,
-                1
-            );
+            // Despliegue y retracción progresiva en cascada suave (desde la banda principal hacia abajo en la entrada)
+            let rawLayerT;
+            if (isIntroCascade) {
+                const introStagger = (k / Math.max(1, K)) * 0.52;
+                rawLayerT = THREE.MathUtils.clamp(
+                    (introDeployP - introStagger) / Math.max(0.01, 1.0 - introStagger),
+                    0,
+                    1
+                );
+            } else {
+                const staggerDelay = (k / Math.max(1, K)) * 0.16;
+                rawLayerT = THREE.MathUtils.clamp(
+                    (elevRatio - staggerDelay * 0.36) / Math.max(0.01, 1 - staggerDelay * 0.36),
+                    0,
+                    1
+                );
+            }
             const layerDeploy = rawLayerT * rawLayerT * (3 - 2 * rawLayerT);
 
             const opacityEnvelope = THREE.MathUtils.smoothstep(elevRatio, 0.02, 0.24);
-            item.material.opacity = THREE.MathUtils.clamp(opacityEnvelope * layerDeploy * visBlend * 0.96, 0, 0.96);
+            item.material.opacity = THREE.MathUtils.clamp(opacityEnvelope * layerDeploy * visBlend * 0.98, 0, 0.98);
             item.material.emissiveIntensity = emissiveBoost;
 
             // Ligero escalonamiento transversal tipo relieve de montaña (capas inferiores ligeramente más anchas que las superiores)
@@ -3434,7 +3555,11 @@ class SecondaryBandStack3D {
                 const microHorizLat = this.band.computeHorizontalMicroOscillationAtNormalizedS(s);
 
                 // Límite inferior de la banda principal elevada en la coordenada longitudinal s
-                const principalUndersideY = layerOffset + this.band.currentElevation * archProfile + waveDy * 0.55;
+                const principalUndersideY =
+                    layerOffset +
+                    this.band.currentElevation * archProfile +
+                    waveDy * 0.55 +
+                    introDropOffset;
                 const availSpan = Math.max(0, principalUndersideY - floorY);
 
                 // Márgenes superior e inferior ampliados y distribución con espacio vertical despejado entre capas
@@ -3839,6 +3964,232 @@ class RedBandDualTrail3D {
     }
 }
 
+/**
+ * Sección 4: Estela traslúcida para la banda principal cuando está seleccionada mediante clic.
+ * - Conserva el mismo tono cromático predominante de la banda seleccionada (verde, amarillo o rojo).
+ * - Es ligeramente más grande que la banda principal, sobresaliendo moderadamente como una silueta
+ *   geométrica sólida pero semitransparente y ligeramente difuminada (dos envolventes concéntricas
+ *   con NormalBlending, sin destellos ni halo de neón aditivo).
+ * - Incorpora una animación continua, suave y discreta de respiración/desplazamiento orgánico.
+ * - Aparece al seleccionar la banda y desaparece suavemente al deseleccionarla, sin interferir con el raycasting.
+ */
+class SelectedBandTranslucentTrail3D {
+    constructor(band, parentGroup) {
+        this.band = band;
+        this.parentGroup = parentGroup;
+        this.selectionBlend = 0.0;
+        this.driftClock = 0.0;
+        this.shells = [];
+
+        this.group = new THREE.Group();
+        this.group.name = `${band.id}-selection-translucent-trail`;
+        this.group.visible = false;
+        this.parentGroup.add(this.group);
+
+        this.buildShellMeshes();
+    }
+
+    buildShellMeshes() {
+        const record = this.band.getDataRecord();
+        const baseColor = (record && record.visualColor)
+            ? record.visualColor.clone()
+            : new THREE.Color(0x2ee56d);
+
+        const { orientation, width, thickness, length, position, layerOffset = 0 } = this.band.config;
+        const isHorizontal = orientation === "horizontal";
+        const segments = SCENE_CONFIG.bandDefaults.lengthSegments;
+
+        // Dos envolventes geométricas concéntricas con NormalBlending para lograr una silueta sólida,
+        // traslúcida y ligeramente desenfocada en sus bordes sin convertirse en un halo luminoso
+        const shellConfigs = [
+            {
+                key: "inner-silhouette",
+                widthScale: 1.24,
+                thicknessScale: 1.22,
+                lengthScale: 1.006,
+                verticalBias: 0.035,
+                maxOpacity: 0.25,
+                satOffset: 0.04,
+                lightOffset: 0.05,
+                phaseShift: 0.0,
+                driftAmpLat: 0.052,
+                driftAmpVert: 0.036
+            },
+            {
+                key: "outer-soft-edge",
+                widthScale: 1.38,
+                thicknessScale: 1.34,
+                lengthScale: 1.010,
+                verticalBias: 0.055,
+                maxOpacity: 0.11,
+                satOffset: 0.02,
+                lightOffset: 0.09,
+                phaseShift: 1.15,
+                driftAmpLat: 0.075,
+                driftAmpVert: 0.052
+            }
+        ];
+
+        shellConfigs.forEach((sc, idx) => {
+            const shellW = width * sc.widthScale;
+            const shellH = Math.max(0.14, thickness * sc.thicknessScale);
+            const shellL = length * sc.lengthScale;
+
+            const sizeX = isHorizontal ? shellL : shellW;
+            const sizeY = shellH;
+            const sizeZ = isHorizontal ? shellW : shellL;
+            const segX = isHorizontal ? segments : 1;
+            const segZ = isHorizontal ? 1 : segments;
+
+            const geometry = new THREE.BoxGeometry(sizeX, sizeY, sizeZ, segX, 1, segZ);
+            geometry.translate(0, sizeY * 0.5 + layerOffset + sc.verticalBias, 0);
+
+            const posAttr = geometry.attributes.position;
+            const restPositions = new Float32Array(posAttr.array.length);
+            restPositions.set(posAttr.array);
+
+            const shellColor = baseColor.clone().offsetHSL(0, sc.satOffset, sc.lightOffset);
+
+            const material = new THREE.MeshBasicMaterial({
+                color: shellColor,
+                transparent: true,
+                opacity: 0.0,
+                blending: THREE.NormalBlending,
+                depthTest: true,
+                depthWrite: false,
+                side: THREE.DoubleSide,
+                polygonOffset: true,
+                polygonOffsetFactor: 1 + idx,
+                polygonOffsetUnits: 1 + idx
+            });
+
+            const mesh = new THREE.Mesh(geometry, material);
+            mesh.name = `${this.band.id}-sel-trail-${sc.key}`;
+            mesh.position.set(position.x, position.y, position.z);
+            mesh.renderOrder = 1 + idx;
+            mesh.raycast = () => {};
+
+            this.group.add(mesh);
+            this.shells.push({
+                cfg: sc,
+                geometry,
+                restPositions,
+                material,
+                mesh
+            });
+        });
+    }
+
+    update(dt) {
+        const targetActive = (this.band.isSelected && this.band.isFilterEnabled) ? 1.0 : 0.0;
+        const fadeSpeed = targetActive > this.selectionBlend ? 6.2 : 5.4;
+        const blendFactor = dt > 0 ? (1 - Math.exp(-fadeSpeed * dt)) : 1.0;
+
+        this.selectionBlend = THREE.MathUtils.lerp(this.selectionBlend, targetActive, blendFactor);
+
+        if (targetActive === 0.0 && this.selectionBlend < 0.003) {
+            this.selectionBlend = 0.0;
+            if (this.group.visible) {
+                this.group.visible = false;
+            }
+            return;
+        }
+
+        const visBlend = this.band.filterVisibility;
+        if (visBlend <= 0.01) {
+            this.group.visible = false;
+            return;
+        }
+
+        this.group.visible = true;
+        this.driftClock += dt * 1.35;
+
+        const record = this.band.getDataRecord();
+        const baseColor = (record && record.visualColor) ? record.visualColor : null;
+
+        const { orientation, length, thickness, layerOffset = 0 } = this.band.config;
+        const isHorizontal = orientation === "horizontal";
+        const halfLen = length * 0.5;
+        const maxElev = Math.max(0.01, this.band.config.maxElevation);
+        const elevRatio = THREE.MathUtils.clamp(this.band.currentElevation / maxElev, 0, 1);
+        const crestVolumeFactor = SCENE_CONFIG.bandDefaults.mountainCrestVolumeBoost || 0.30;
+
+        for (let sIdx = 0; sIdx < this.shells.length; sIdx++) {
+            const shell = this.shells[sIdx];
+            const sc = shell.cfg;
+
+            if (baseColor) {
+                shell.material.color.copy(baseColor).offsetHSL(0, sc.satOffset, sc.lightOffset);
+            }
+
+            // Ligera modulación suave de opacidad sin destellos
+            const subtleBreath = 0.94 + 0.06 * Math.sin(this.driftClock * 1.1 + sc.phaseShift);
+            shell.material.opacity = sc.maxOpacity * this.selectionBlend * visBlend * subtleBreath;
+
+            const posAttr = shell.geometry.attributes.position;
+            const arr = posAttr.array;
+            const rest = shell.restPositions;
+
+            for (let i = 0; i < arr.length; i += 3) {
+                const rx = rest[i];
+                const ry = rest[i + 1];
+                const rz = rest[i + 2];
+
+                const uCoord = isHorizontal ? rx : rz;
+                const vCoord = isHorizontal ? rz : rx;
+                const s = THREE.MathUtils.clamp((uCoord + halfLen) / length, 0, 1);
+                const sinEnvelope = Math.sin(Math.PI * s);
+
+                const archProfile = this.band.computeArchProfileAtNormalizedS(s);
+                const waveDy = this.band.computeWaveDisplacementAtNormalizedS(s);
+                const microHorizLat = this.band.computeHorizontalMicroOscillationAtNormalizedS(s);
+
+                const isTopVertex = (ry - layerOffset) > thickness * 0.45;
+                const mountainCrestRelief = isTopVertex
+                    ? thickness * crestVolumeFactor * elevRatio * archProfile
+                    : 0.0;
+
+                // Variaciones muy sutiles y continuas de posición, escala transversal y altura
+                const softLatDrift =
+                    Math.sin(this.driftClock + sc.phaseShift + s * Math.PI * 1.6) *
+                    sc.driftAmpLat *
+                    (0.35 + 0.65 * sinEnvelope) *
+                    this.selectionBlend;
+
+                const softVertDrift =
+                    (0.5 + 0.5 * Math.cos(this.driftClock * 0.92 + sc.phaseShift - s * Math.PI * 1.2)) *
+                    sc.driftAmpVert *
+                    (0.30 + 0.70 * archProfile) *
+                    this.selectionBlend;
+
+                const softWidthScale =
+                    1.0 +
+                    0.032 *
+                    Math.sin(this.driftClock * 0.85 + sc.phaseShift + s * Math.PI) *
+                    this.selectionBlend;
+
+                const dy = this.band.currentElevation * archProfile + mountainCrestRelief + waveDy + softVertDrift;
+                const dLat = this.band.currentLateral * archProfile + microHorizLat + softLatDrift;
+                const scaledV = vCoord * softWidthScale;
+
+                arr[i] = isHorizontal ? rx : scaledV + dLat;
+                arr[i + 1] = ry + dy;
+                arr[i + 2] = isHorizontal ? scaledV + dLat : rz;
+            }
+
+            posAttr.needsUpdate = true;
+        }
+    }
+
+    reset() {
+        this.selectionBlend = 0.0;
+        this.group.visible = false;
+        for (let i = 0; i < this.shells.length; i++) {
+            this.shells[i].material.opacity = 0.0;
+        }
+    }
+}
+
 class ElasticBand {
     constructor(config, parentGroup, dataEngine) {
         this.config = config;
@@ -3885,6 +4236,16 @@ class ElasticBand {
         this.globalSurfaceSweepActive = false;
         this.globalSurfaceSweepProgress = 0.0;
 
+        // Estado de caída en cascada tipo dominó y despliegue automático de bandas secundarias en la entrada inicial (Sección 4)
+        this.introCascadeActive = false;
+        this.introCascadeRunning = false;
+        this.introCascadeElapsed = 0.0;
+        this.introCascadeDelay = 0.0;
+        this.introCascadeDuration = 1.32;
+        this.introDropStartHeight = 16.5;
+        this.introCurrentDropOffset = 0.0;
+        this.introSecondaryDeployProgress = 0.0;
+
         this.currentElevation = 0;
         this.currentLateral = 0;
         this.targetLateral = 0;
@@ -3901,6 +4262,44 @@ class ElasticBand {
         this.buildGeometry();
         this.secondaryStack = new SecondaryBandStack3D(this, this.parentGroup);
         this.redDualTrail = new RedBandDualTrail3D(this, this.parentGroup);
+        this.selectionTrail = new SelectedBandTranslucentTrail3D(this, this.parentGroup);
+    }
+
+    /**
+     * Prepara la banda en estado oculto elevado para la secuencia inicial de caída tipo dominó (Sección 4).
+     */
+    prepareIntroCascade(delaySeconds = 0.0, durationSeconds = 1.32) {
+        this.introCascadeActive = true;
+        this.introCascadeRunning = false;
+        this.introCascadeElapsed = 0.0;
+        this.introCascadeDelay = Math.max(0, delaySeconds);
+        this.introCascadeDuration = Math.max(0.45, durationSeconds);
+        this.introCurrentDropOffset = this.introDropStartHeight;
+        this.introSecondaryDeployProgress = 0.0;
+        this.currentElevation = 0.0;
+        this.currentLateral = 0.0;
+        this.contactNormU = 0.5;
+        this.targetNormU = 0.5;
+
+        this.mesh.visible = false;
+        this.auraMesh.visible = false;
+        if (this.secondaryStack) {
+            this.secondaryStack.reset();
+        }
+        if (this.redDualTrail && this.redDualTrail.group) {
+            this.redDualTrail.group.visible = false;
+        }
+        if (this.selectionTrail) {
+            this.selectionTrail.reset();
+        }
+        if (this.label && this.label.group) {
+            this.label.group.visible = false;
+        }
+    }
+
+    startIntroCascadeRun() {
+        if (!this.introCascadeActive) return;
+        this.introCascadeRunning = true;
     }
 
     getDataRecord() {
@@ -4125,6 +4524,7 @@ class ElasticBand {
         for (let k = 0; k < this.perpendicularBands.length; k++) {
             const perpBand = this.perpendicularBands[k];
             if (!this.doesPerpendicularBandIntersect(perpBand)) continue;
+            if (perpBand.introCascadeActive && !perpBand.mesh.visible) continue;
 
             const perpRecord = perpBand.getDataRecord();
             const worldCoord = isHorizontal ? perpBand.config.position.x : perpBand.config.position.z;
@@ -4388,14 +4788,16 @@ class ElasticBand {
             elevRatio *
             profile;
 
+        const introDropOffset = this.introCascadeActive ? (this.introCurrentDropOffset || 0.0) : 0.0;
+
         return {
-            elevationAtPoint: this.currentElevation * profile + crestBoost + waveDy,
+            elevationAtPoint: this.currentElevation * profile + crestBoost + waveDy + introDropOffset,
             lateralAtPoint: this.currentLateral * profile + microHorizLat
         };
     }
 
     onCursorHover(worldPoint) {
-        if (!this.isFilterEnabled) return;
+        if (!this.isFilterEnabled || this.introCascadeActive) return;
 
         const { normU, transCoord } = this.extractLocalCoordinates(worldPoint);
 
@@ -4445,6 +4847,95 @@ class ElasticBand {
     }
 
     update(dt, camera) {
+        // Secuencia inicial de caída tipo dominó de la banda principal y despliegue progresivo de sus bandas secundarias (Sección 4)
+        if (this.introCascadeActive) {
+            if (!this.introCascadeRunning) {
+                return;
+            }
+
+            this.introCascadeElapsed += dt;
+            const rawElapsed = this.introCascadeElapsed - this.introCascadeDelay;
+
+            if (rawElapsed <= 0) {
+                if (this.mesh.visible) this.mesh.visible = false;
+                if (this.auraMesh.visible) this.auraMesh.visible = false;
+                return;
+            }
+
+            const localT = rawElapsed / this.introCascadeDuration;
+
+            if (localT < 1.0) {
+                this.mesh.visible = true;
+                this.auraMesh.visible = true;
+
+                // Fase 1 (0.00 -> 0.35): Caída vertical de la banda principal desde arriba hasta su posición de aterrizaje
+                if (localT < 0.35) {
+                    const fallP = THREE.MathUtils.clamp(localT / 0.35, 0, 1);
+                    const fallEase = 1.0 - Math.pow(1.0 - fallP, 2.65);
+                    this.introCurrentDropOffset = (1.0 - fallEase) * this.introDropStartHeight;
+                    this.currentElevation =
+                        (this.config.maxElevation * 0.72) * THREE.MathUtils.smoothstep(fallP, 0.15, 1.0);
+                    this.introSecondaryDeployProgress = 0.0;
+                    if (this.label && this.label.group) {
+                        this.label.group.visible = fallP > 0.16;
+                    }
+                }
+                // Fase 2 (0.35 -> 0.76): Despliegue progresivo de las bandas secundarias desde la banda principal hacia abajo
+                else if (localT < 0.76) {
+                    this.introCurrentDropOffset = 0.0;
+                    const secP = THREE.MathUtils.clamp((localT - 0.35) / 0.41, 0, 1);
+                    const landingCushion = Math.sin(secP * Math.PI) * 0.035;
+                    this.currentElevation = this.config.maxElevation * (0.72 + landingCushion);
+                    this.introSecondaryDeployProgress = secP;
+                    if (this.label && this.label.group) {
+                        this.label.group.visible = true;
+                    }
+                }
+                // Fase 3 (0.76 -> 1.00): Ensamblaje suave de la banda principal y sus capas secundarias sobre el mapa
+                else {
+                    this.introCurrentDropOffset = 0.0;
+                    const settleP = THREE.MathUtils.clamp((localT - 0.76) / 0.24, 0, 1);
+                    const settleEase = 0.5 * (1.0 - Math.cos(Math.PI * settleP));
+                    this.currentElevation = (this.config.maxElevation * 0.72) * (1.0 - settleEase);
+                    this.introSecondaryDeployProgress = 1.0 - settleEase * 0.25;
+                    if (this.label && this.label.group) {
+                        this.label.group.visible = true;
+                    }
+                }
+
+                this.updateWaveAnimation(dt);
+                this.applyDeformation();
+                this.applyVertexChromaticProfile();
+                if (this.secondaryStack) {
+                    this.secondaryStack.update();
+                }
+                if (this.label) {
+                    this.label.updateTransform(camera, dt);
+                }
+                return;
+            }
+
+            // Finalización del despliegue dominó de esta banda: activar estado normal
+            this.introCascadeActive = false;
+            this.introCascadeRunning = false;
+            this.introCurrentDropOffset = 0.0;
+            this.introSecondaryDeployProgress = 0.0;
+            this.mesh.visible = true;
+            this.auraMesh.visible = true;
+            if (this.label && this.label.group) {
+                this.label.group.visible = true;
+            }
+            if (this.redDualTrail && this.redDualTrail.group) {
+                this.redDualTrail.group.visible = true;
+                this.redDualTrail.reset(true);
+            }
+            this.resetToRest(false);
+            if (this.label) {
+                this.label.updateTransform(camera, dt);
+            }
+            return;
+        }
+
         let needsColorUpdate = false;
 
         const targetVis = this.isFilterEnabled ? 1.0 : 0.0;
@@ -4580,6 +5071,10 @@ class ElasticBand {
             this.redDualTrail.update(dt);
         }
 
+        if (this.selectionTrail) {
+            this.selectionTrail.update(dt);
+        }
+
         if (this.label) {
             this.label.updateTransform(camera, dt);
         }
@@ -4657,7 +5152,11 @@ class ElasticBand {
         const { orientation, length, thickness, layerOffset = 0 } = this.config;
         const isHorizontal = orientation === "horizontal";
         const halfLen = length * 0.5;
-        const isElevated = this.currentElevation > 0.001 || Math.abs(this.currentLateral) > 0.001;
+        const introDropOffset = this.introCascadeActive ? (this.introCurrentDropOffset || 0.0) : 0.0;
+        const isElevated =
+            this.currentElevation > 0.001 ||
+            Math.abs(this.currentLateral) > 0.001 ||
+            introDropOffset > 0.001;
         const maxElev = Math.max(0.01, this.config.maxElevation);
         const elevRatio = THREE.MathUtils.clamp(this.currentElevation / maxElev, 0, 1);
         const crestVolumeFactor = SCENE_CONFIG.bandDefaults.mountainCrestVolumeBoost || 0.30;
@@ -4680,7 +5179,7 @@ class ElasticBand {
                 ? thickness * crestVolumeFactor * elevRatio * archProfile
                 : 0.0;
 
-            const dy = this.currentElevation * archProfile + mountainCrestRelief + waveDy;
+            const dy = this.currentElevation * archProfile + mountainCrestRelief + waveDy + introDropOffset;
             const dLat = this.currentLateral * archProfile + microHorizLat;
 
             arr[i] = isHorizontal ? rx : rx + dLat;
@@ -4713,7 +5212,7 @@ class ElasticBand {
                 const waveDy = this.computeWaveDisplacementAtNormalizedS(s);
                 const microHorizLat = this.computeHorizontalMicroOscillationAtNormalizedS(s);
 
-                const dy = this.currentElevation * archProfile * 0.92 + waveDy * 0.85;
+                const dy = this.currentElevation * archProfile * 0.92 + waveDy * 0.85 + introDropOffset * 0.35;
                 const dLat = this.currentLateral * archProfile + microHorizLat;
 
                 auraArr[j] = isHorizontal ? arx : arx + dLat;
@@ -4755,6 +5254,9 @@ class ElasticBand {
         // y continúan su animación de reposo sin ningún corte ni salto de posición (Sección 6).
         if (this.redDualTrail && hardReset) {
             this.redDualTrail.reset(true);
+        }
+        if (this.selectionTrail && hardReset) {
+            this.selectionTrail.reset();
         }
 
         this.geometry.computeBoundingBox();
@@ -7354,8 +7856,9 @@ class StreetInfoPanelController {
     }
 
     /**
-     * Sección 1: Barra de distribución de colores con conteos absolutos alineados encima de cada segmento
-     * y nombres actualizados a Fácil (Verde), Intermedio (Amarillo) y Difícil (Rojo).
+     * Sección 2: Barra de distribución de colores del menú de información al seleccionar una banda:
+     * - Arriba de cada segmento de la barra: porcentaje que representa ese color respecto al total de la calle.
+     * - Debajo de la barra, junto al nombre del color (Fácil, Intermedio, Difícil): número absoluto de respuestas.
      */
     renderChromaticDistribution(record) {
         const greenCount = Math.max(0, Number(record.green) || 0);
@@ -7372,6 +7875,8 @@ class StreetInfoPanelController {
         }
         this.distBarEl.innerHTML = "";
 
+        const fmtPctAbove = (val) => `${Number(val.toFixed(1)).toString().replace(".", ",")}%`;
+
         const segments = [
             { key: "green", count: greenCount, pct: pctG, cls: "dist-green", countCls: "count-green" },
             { key: "yellow", count: yellowCount, pct: pctY, cls: "dist-yellow", countCls: "count-yellow" },
@@ -7383,11 +7888,11 @@ class StreetInfoPanelController {
                 const widthCss = `${seg.pct.toFixed(2)}%`;
 
                 if (this.distCountsEl) {
-                    const countEl = document.createElement("div");
-                    countEl.className = `dist-count-item ${seg.countCls}`;
-                    countEl.style.width = widthCss;
-                    countEl.textContent = String(seg.count);
-                    this.distCountsEl.appendChild(countEl);
+                    const pctEl = document.createElement("div");
+                    pctEl.className = `dist-count-item ${seg.countCls}`;
+                    pctEl.style.width = widthCss;
+                    pctEl.textContent = fmtPctAbove(seg.pct);
+                    this.distCountsEl.appendChild(pctEl);
                 }
 
                 const div = document.createElement("div");
@@ -7397,20 +7902,18 @@ class StreetInfoPanelController {
             }
         });
 
-        const fmt = (val) => `${val.toFixed(1).replace(".", ",")}%`;
-
         this.distLegendEl.innerHTML = `
             <span class="legend-item ${greenCount === 0 ? "is-zero" : ""}">
                 <span class="legend-dot dot-green"></span>
-                Fácil: <strong>${fmt(pctG)}</strong>
+                Fácil: <strong>${greenCount}</strong>
             </span>
             <span class="legend-item ${yellowCount === 0 ? "is-zero" : ""}">
                 <span class="legend-dot dot-yellow"></span>
-                Intermedio: <strong>${fmt(pctY)}</strong>
+                Intermedio: <strong>${yellowCount}</strong>
             </span>
             <span class="legend-item ${redCount === 0 ? "is-zero" : ""}">
                 <span class="legend-dot dot-red"></span>
-                Difícil: <strong>${fmt(pctR)}</strong>
+                Difícil: <strong>${redCount}</strong>
             </span>
         `;
     }
@@ -7486,25 +7989,25 @@ class StreetInfoPanelController {
         const menorCount = Math.max(0, Number(d.menorDificultad) || 0);
         const circularChartHtml = this.buildRiskCircularChartSvg(mayorCount, menorCount);
 
-        // Sección 3: «Según el nivel de dificultad» en orden estricto 1. Verde (Fácil) -> 2. Amarillo (Intermedio) -> 3. Rojo (Difícil),
-        // manteniendo los valores absolutos y eliminando por completo los porcentajes debajo del número.
-        const greenCount = Math.max(0, Number(record.green) || 0);
-        const yellowCount = Math.max(0, Number(record.yellow) || 0);
-        const redCount = Math.max(0, Number(record.red) || 0);
+        // Sección 3: «Según el nivel de dificultad» con los 5 cuadros (Nivel 1 al 5) coloreados en gradiente:
+        // 1 (Verde) -> 2 (Verde-Amarillo) -> 3 (Amarillo) -> 4 (Naranja-Rojo) -> 5 (Rojo),
+        // manteniendo el número absoluto de menciones y eliminando el porcentaje debajo del número.
+        const rawLevels = Array.isArray(d.distribucionNiveles) && d.distribucionNiveles.length === 5
+            ? d.distribucionNiveles
+            : [1, 2, 3, 4, 5].map((lvl) => ({ nivel: lvl, count: 0 }));
 
-        const orderedLevels = [
-            { label: "Fácil", count: greenCount, colorCls: "level-green" },
-            { label: "Intermedio", count: yellowCount, colorCls: "level-yellow" },
-            { label: "Difícil", count: redCount, colorCls: "level-red" }
-        ];
-
-        const levelsHtml = orderedLevels
-            .map((item) => `
-                <div class="diff-level-cell ${item.colorCls} ${item.count > 0 ? "has-count" : ""}">
-                    <span class="diff-level-num">${item.label}</span>
-                    <span class="diff-level-val">${item.count}</span>
-                </div>
-            `)
+        const levelsHtml = rawLevels
+            .map((item) => {
+                const lvl = Number(item.nivel) || 1;
+                const count = Math.max(0, Number(item.count) || 0);
+                const gradCls = `level-grad-${THREE.MathUtils.clamp(lvl, 1, 5)}`;
+                return `
+                    <div class="diff-level-cell ${gradCls} ${count > 0 ? "has-count" : ""}">
+                        <span class="diff-level-num">Nivel ${lvl}</span>
+                        <span class="diff-level-val">${count}</span>
+                    </div>
+                `;
+            })
             .join("");
 
         this.difficultyStatsEl.innerHTML = `
@@ -7538,7 +8041,7 @@ class StreetInfoPanelController {
 
         // Sección 4: «Observaciones generales» con los nuevos nombres, sin porcentajes, sin "Sí:" y sin "No"
         const urbanItems = [
-            { icon: PANEL_ICONS.veredas, label: "Calles en reparación o mal estado", data: u.estadoCallesVeredas },
+            { icon: PANEL_ICONS.veredas, label: "Baches o mal estado", data: u.estadoCallesVeredas },
             { icon: PANEL_ICONS.cruces, label: "Cruce peatonal confuso", data: u.crucesOrientacion },
             { icon: PANEL_ICONS.ruido, label: "Contaminación auditiva", data: u.ruido },
             { icon: PANEL_ICONS.iluminacion, label: "Falta de iluminación", data: u.iluminacion },
@@ -7713,11 +8216,11 @@ class BandHoverPreviewController {
         this.typingProgress = 0.0;
         this.typingDuration = 0.24; // Escritura progresiva fluida y rápida (~240ms)
 
-        this.currentScreenX = -9999;
-        this.currentScreenY = -9999;
-        this.hasScreenPos = false;
-        this.lastWorldTrackPoint = new THREE.Vector3();
+        // Referencia espacial 3D estática del centro y volumen estirado de la banda (no sigue deformaciones, oleaje ni cursor)
+        this.staticBandAnchor3D = new THREE.Vector3();
+        this.staticArchSamplePoints3D = [];
         this.projVec = new THREE.Vector3();
+        this.lockedSlotKey = null;
 
         this.cachedData = null;
         this.domRefs = null;
@@ -7726,11 +8229,13 @@ class BandHoverPreviewController {
 
     buildInternalDOM() {
         if (!this.el) return;
+        this.el.setAttribute("data-tail-side", "left");
         this.el.innerHTML = `
+            <span class="hover-preview-tail" id="hover-preview-tail" aria-hidden="true"></span>
             <div class="hover-preview-top">
                 <div class="hover-preview-street" id="hover-preview-street"></div>
                 <div class="hover-preview-colors">
-                    <span class="hover-preview-total" id="hover-preview-total"></span>
+                    <div class="hover-preview-color-counts" id="hover-preview-color-counts"></div>
                     <div class="hover-preview-color-bar" id="hover-preview-color-bar"></div>
                 </div>
             </div>
@@ -7744,8 +8249,9 @@ class BandHoverPreviewController {
         `;
 
         this.domRefs = {
+            tailEl: this.el.querySelector("#hover-preview-tail"),
             streetEl: this.el.querySelector("#hover-preview-street"),
-            totalEl: this.el.querySelector("#hover-preview-total"),
+            colorCountsEl: this.el.querySelector("#hover-preview-color-counts"),
             colorBarEl: this.el.querySelector("#hover-preview-color-bar"),
             diffSectionEl: this.el.querySelector("#hover-preview-difficulty"),
             hardLabelEl: this.el.querySelector("#hover-diff-hard-label"),
@@ -7754,8 +8260,48 @@ class BandHoverPreviewController {
         };
     }
 
-    showOrUpdateForBand(band, worldTrackPoint = null) {
-        if (!this.el || !this.domRefs || !band || !band.isFilterEnabled) {
+    /**
+     * Precalcula una envolvente 3D completamente estática del tramo central de la banda estirada
+     * y sus capas secundarias para posicionar el panel a un costado sin tapar nunca la geometría.
+     */
+    computeStaticBandSpatialReferences(band) {
+        const pos = band.config.position;
+        const isHorizontal = band.config.orientation === "horizontal";
+        const maxElev = band.config.maxElevation || SCENE_CONFIG.bandDefaults.maxElevation;
+        const thickness = band.config.thickness || SCENE_CONFIG.bandDefaults.thickness;
+        const halfW = (band.config.width || SCENE_CONFIG.bandDefaults.width) * 0.72;
+        const halfSpan = (band.config.length || 20.0) * 0.26;
+
+        // Punto focal estático a media altura del arco estirado hacia el cual apunta la pestaña direccional
+        this.staticBandAnchor3D.set(
+            pos.x,
+            maxElev * 0.54 + thickness * 0.5,
+            pos.z
+        );
+
+        const topY = maxElev * 1.04 + thickness + 0.85;
+        const baseY = 0.08;
+        const longOffsets = [-halfSpan, 0, halfSpan];
+        const transOffsets = [-halfW, halfW];
+
+        this.staticArchSamplePoints3D = [];
+        for (let i = 0; i < longOffsets.length; i++) {
+            const u = longOffsets[i];
+            const localTopY = i === 1 ? topY : topY * 0.76;
+            for (let j = 0; j < transOffsets.length; j++) {
+                const v = transOffsets[j];
+                const wx = isHorizontal ? pos.x + u : pos.x + v;
+                const wz = isHorizontal ? pos.z + v : pos.z + u;
+                this.staticArchSamplePoints3D.push(
+                    new THREE.Vector3(wx, baseY, wz),
+                    new THREE.Vector3(wx, localTopY, wz)
+                );
+            }
+        }
+    }
+
+    showOrUpdateForBand(band) {
+        if (!this.el || !this.domRefs || !band || !band.isFilterEnabled || band.introCascadeActive) {
             this.hideOnLeave();
             return;
         }
@@ -7768,15 +8314,13 @@ class BandHoverPreviewController {
             return;
         }
 
-        if (worldTrackPoint) {
-            this.lastWorldTrackPoint.copy(worldTrackPoint);
-        } else {
-            this.lastWorldTrackPoint.set(band.config.position.x, band.currentElevation + 0.8, band.config.position.z);
-        }
-
         if (this.activeBand !== band) {
             this.activeBand = band;
             this.typingProgress = 0.0;
+            this.lockedSlotKey = null;
+
+            // Sección 5.1: Fijar las referencias espaciales 3D estáticas de la banda al iniciar el hover
+            this.computeStaticBandSpatialReferences(band);
             this.prepareBandData(band);
         }
 
@@ -7836,14 +8380,25 @@ class BandHoverPreviewController {
 
         this.domRefs.streetEl.style.color = titleHex;
 
-        // Construir segmentos reales de la barra cromática (Verde -> Amarillo -> Rojo, sin inventar colores con 0)
+        // Sección 1.2: Mostrar explícitamente la cantidad de respuestas de cada color (verde, amarillo, rojo)
+        // alineadas sobre sus respectivos segmentos de la barra de distribución cromática
+        this.domRefs.colorCountsEl.innerHTML = "";
         this.domRefs.colorBarEl.innerHTML = "";
         [
-            { count: green, pct: pctG, cls: "dist-green" },
-            { count: yellow, pct: pctY, cls: "dist-yellow" },
-            { count: red, pct: pctR, cls: "dist-red" }
+            { count: green, pct: pctG, cls: "dist-green", countCls: "count-green" },
+            { count: yellow, pct: pctY, cls: "dist-yellow", countCls: "count-yellow" },
+            { count: red, pct: pctR, cls: "dist-red", countCls: "count-red" }
         ].forEach((seg) => {
             if (seg.count > 0 && seg.pct > 0) {
+                const widthCss = `${seg.pct.toFixed(2)}%`;
+
+                const countEl = document.createElement("div");
+                countEl.className = `dist-count-item ${seg.countCls}`;
+                countEl.style.width = widthCss;
+                countEl.dataset.fullText = String(seg.count);
+                countEl.textContent = "";
+                this.domRefs.colorCountsEl.appendChild(countEl);
+
                 const segEl = document.createElement("div");
                 segEl.className = `dist-segment ${seg.cls}`;
                 segEl.dataset.targetWidth = seg.pct.toFixed(2);
@@ -7886,10 +8441,14 @@ class BandHoverPreviewController {
             this.domRefs.streetEl.textContent = d.name;
         }
 
-        // B. Total de respuestas por colores + llenado progresivo de la mini barra cromática
-        const totalTextFull = `${d.totalColors} resp.`;
-        const totalChars = Math.ceil(totalTextFull.length * THREE.MathUtils.clamp((p - 0.10) / 0.75, 0, 1));
-        this.domRefs.totalEl.textContent = totalTextFull.slice(0, totalChars);
+        // B. Cantidades de respuestas de cada color (verde, amarillo, rojo) sobre sus respectivos segmentos
+        const countRevealP = THREE.MathUtils.clamp((p - 0.08) / 0.72, 0, 1);
+        const countNodes = this.domRefs.colorCountsEl.children;
+        for (let i = 0; i < countNodes.length; i++) {
+            const fullStr = countNodes[i].dataset.fullText || "";
+            const chars = Math.ceil(fullStr.length * countRevealP);
+            countNodes[i].textContent = fullStr.slice(0, chars);
+        }
 
         const barEase = 1 - Math.pow(1 - p, 2.4);
         const colorSegs = this.domRefs.colorBarEl.children;
@@ -7952,52 +8511,173 @@ class BandHoverPreviewController {
 
         if (!camera) return;
 
-        // Anclar visualmente el panel a un costado de la banda activa proyectando su posición 3D a pantalla
-        const band = this.activeBand;
-        const isH = band.config.orientation === "horizontal";
-        const anchorX3D = isH
-            ? THREE.MathUtils.lerp(band.config.position.x, this.lastWorldTrackPoint.x, 0.45)
-            : band.config.position.x + band.currentLateral;
-        const anchorZ3D = isH
-            ? band.config.position.z + band.currentLateral
-            : THREE.MathUtils.lerp(band.config.position.z, this.lastWorldTrackPoint.z, 0.45);
-        const anchorY3D = Math.max(0.8, band.currentElevation * 0.85 + 1.15);
-
-        this.projVec.set(anchorX3D, anchorY3D, anchorZ3D);
-        this.projVec.project(camera);
-
+        // Sección 5.1: Proyectar únicamente la referencia espacial 3D estática del centro y volumen estirado de la banda.
+        // No depende de band.currentElevation, band.currentLateral, oleaje ni posición del cursor,
+        // por lo que permanece 100% inmóvil mientras la banda se eleva o anima, y jamás tapa la banda ni sus capas secundarias.
         const vw = window.innerWidth;
         const vh = window.innerHeight;
-        const screenX = (this.projVec.x * 0.5 + 0.5) * vw;
-        const screenY = (-this.projVec.y * 0.5 + 0.5) * vh;
+
+        this.projVec.copy(this.staticBandAnchor3D).project(camera);
+        const anchorX = (this.projVec.x * 0.5 + 0.5) * vw;
+        const anchorY = (-this.projVec.y * 0.5 + 0.5) * vh;
+
+        let archMinX = anchorX - 36;
+        let archMaxX = anchorX + 36;
+        let archMinY = anchorY - 46;
+        let archMaxY = anchorY + 46;
+
+        if (this.staticArchSamplePoints3D && this.staticArchSamplePoints3D.length > 0) {
+            archMinX = Infinity;
+            archMaxX = -Infinity;
+            archMinY = Infinity;
+            archMaxY = -Infinity;
+
+            for (let i = 0; i < this.staticArchSamplePoints3D.length; i++) {
+                this.projVec.copy(this.staticArchSamplePoints3D[i]).project(camera);
+                const sx = (this.projVec.x * 0.5 + 0.5) * vw;
+                const sy = (-this.projVec.y * 0.5 + 0.5) * vh;
+                if (sx < archMinX) archMinX = sx;
+                if (sx > archMaxX) archMaxX = sx;
+                if (sy < archMinY) archMinY = sy;
+                if (sy > archMaxY) archMaxY = sy;
+            }
+        }
 
         const cardW = 286;
         const cardH = 124;
-        const sideOffset = 34;
+        const gap = 24;
+        const minSideShift = 72;
 
-        // Colocar al costado derecho de la banda; si está cerca del borde derecho, colocar al costado izquierdo
-        let targetX = screenX + sideOffset;
-        if (targetX + cardW > vw - 24) {
-            targetX = screenX - cardW - sideOffset;
+        const candidates = [
+            {
+                key: "right",
+                x: Math.max(archMaxX + gap, anchorX + minSideShift),
+                y: anchorY - cardH * 0.52,
+                tailSide: "left"
+            },
+            {
+                key: "left",
+                x: Math.min(archMinX - cardW - gap, anchorX - cardW - minSideShift),
+                y: anchorY - cardH * 0.52,
+                tailSide: "right"
+            },
+            {
+                key: "top-right",
+                x: anchorX + 32,
+                y: archMinY - cardH - gap,
+                tailSide: "bottom"
+            },
+            {
+                key: "top-left",
+                x: anchorX - cardW - 32,
+                y: archMinY - cardH - gap,
+                tailSide: "bottom"
+            },
+            {
+                key: "bottom-right",
+                x: anchorX + 32,
+                y: archMaxY + gap,
+                tailSide: "top"
+            },
+            {
+                key: "bottom-left",
+                x: anchorX - cardW - 32,
+                y: archMaxY + gap,
+                tailSide: "top"
+            }
+        ];
+
+        const minScreenX = 18;
+        const maxScreenX = Math.max(18, vw - cardW - 18);
+        const minScreenY = 74;
+        const maxScreenY = Math.max(74, vh - cardH - 18);
+
+        const rectOverlapArea = (ax0, ay0, ax1, ay1, bx0, by0, bx1, by1) => {
+            const ox = Math.max(0, Math.min(ax1, bx1) - Math.max(ax0, bx0));
+            const oy = Math.max(0, Math.min(ay1, by1) - Math.max(ay0, by0));
+            return ox * oy;
+        };
+
+        const evaluateCandidate = (c) => {
+            const cx = THREE.MathUtils.clamp(c.x, minScreenX, maxScreenX);
+            const cy = THREE.MathUtils.clamp(c.y, minScreenY, maxScreenY);
+            const clampPenalty = Math.hypot(cx - c.x, cy - c.y);
+
+            // Área de solapamiento con el volumen proyectado de la banda estirada y sus capas secundarias
+            const archOverlap = rectOverlapArea(
+                cx,
+                cy,
+                cx + cardW,
+                cy + cardH,
+                archMinX - 10,
+                archMinY - 10,
+                archMaxX + 10,
+                archMaxY + 10
+            );
+
+            // Área de solapamiento con el HUD superior izquierdo (identidad geográfica y filtros)
+            const hudOverlap = rectOverlapArea(
+                cx,
+                cy,
+                cx + cardW,
+                cy + cardH,
+                0,
+                0,
+                326,
+                278
+            );
+
+            const centerCardX = cx + cardW * 0.5;
+            const centerCardY = cy + cardH * 0.5;
+            const distToAnchor = Math.hypot(centerCardX - anchorX, centerCardY - anchorY);
+
+            const score =
+                archOverlap * 120.0 +
+                hudOverlap * 45.0 +
+                clampPenalty * 14.0 +
+                distToAnchor;
+
+            return {
+                key: c.key,
+                tailSide: c.tailSide,
+                cx,
+                cy,
+                archOverlap,
+                score
+            };
+        };
+
+        const evaluated = candidates.map(evaluateCandidate);
+        let chosen = null;
+
+        if (this.lockedSlotKey) {
+            const lockedEval = evaluated.find((e) => e.key === this.lockedSlotKey);
+            if (lockedEval && lockedEval.archOverlap < 320) {
+                chosen = lockedEval;
+            }
         }
-        let targetY = screenY - cardH * 0.55;
 
-        // Mantener dentro de los márgenes visibles de la ventana
-        targetX = THREE.MathUtils.clamp(targetX, 18, Math.max(18, vw - cardW - 18));
-        targetY = THREE.MathUtils.clamp(targetY, 72, Math.max(72, vh - cardH - 18));
+        if (!chosen) {
+            evaluated.sort((a, b) => a.score - b.score);
+            chosen = evaluated[0];
+            this.lockedSlotKey = chosen.key;
+        }
 
-        if (!this.hasScreenPos) {
-            this.currentScreenX = targetX;
-            this.currentScreenY = targetY;
-            this.hasScreenPos = true;
+        const targetX = chosen.cx;
+        const targetY = chosen.cy;
+
+        // Sección 5.2: Orientar la pestaña direccional tipo burbuja de diálogo apuntando hacia la banda
+        this.el.setAttribute("data-tail-side", chosen.tailSide);
+        if (chosen.tailSide === "left" || chosen.tailSide === "right") {
+            const tailY = THREE.MathUtils.clamp(anchorY - targetY, 22, cardH - 22);
+            this.el.style.setProperty("--tail-y", `${tailY.toFixed(1)}px`);
         } else {
-            const follow = dt > 0 ? (1 - Math.exp(-18 * dt)) : 1.0;
-            this.currentScreenX = THREE.MathUtils.lerp(this.currentScreenX, targetX, follow);
-            this.currentScreenY = THREE.MathUtils.lerp(this.currentScreenY, targetY, follow);
+            const tailX = THREE.MathUtils.clamp(anchorX - targetX, 28, cardW - 28);
+            this.el.style.setProperty("--tail-x", `${tailX.toFixed(1)}px`);
         }
 
-        this.el.style.setProperty("--hx", `${this.currentScreenX.toFixed(1)}px`);
-        this.el.style.setProperty("--hy", `${this.currentScreenY.toFixed(1)}px`);
+        this.el.style.setProperty("--hx", `${targetX.toFixed(1)}px`);
+        this.el.style.setProperty("--hy", `${targetY.toFixed(1)}px`);
     }
 }
 
@@ -8688,6 +9368,52 @@ class OrbitalCameraController {
         }
     }
 
+    // Configura la pose inicial elevada de la cámara durante la pantalla introductoria (Sección 3.2)
+    setIntroWaitingPose() {
+        this.isPointerDown = false;
+        this.isDragging = false;
+        this.domElement.classList.remove("is-dragging");
+
+        this.isFocusedOnBand = false;
+        this.focusedBand = null;
+        this.orbitPivot.set(0, 0, 0);
+        this.targetOrbitPivot.set(0, 0, 0);
+
+        this.transitionState = "INTRO_WAITING";
+        this.transitionElapsed = 0;
+
+        this.azimuthAngle = this.cfg.initialAzimuthAngle - 0.56;
+        this.polarAngle = 0.62;
+        this.radius = this.cfg.initialRadius * 1.16;
+        this.lookTargetOffset.set(0, 128.0, 0);
+
+        this.targetAzimuthAngle = this.azimuthAngle;
+        this.targetPolarAngle = this.polarAngle;
+        this.targetRadius = this.radius;
+
+        this.updateCameraTransform();
+    }
+
+    // Inicia el descenso cinematográfico de la cámara desde la pantalla introductoria hacia el modelo de Valparaíso (Sección 3.2)
+    startIntroDescent(onComplete) {
+        this.isPointerDown = false;
+        this.isDragging = false;
+        this.domElement.classList.remove("is-dragging");
+
+        this.isFocusedOnBand = false;
+        this.focusedBand = null;
+        this.orbitPivot.set(0, 0, 0);
+        this.targetOrbitPivot.set(0, 0, 0);
+
+        this.transitionState = "INTRO_DESCENDING";
+        this.transitionElapsed = 0;
+
+        this.startTransAzimuth = this.azimuthAngle;
+        this.startTransPolar = this.polarAngle;
+        this.startTransRadius = this.radius;
+        this.onTransitionCompleteCallback = onComplete;
+    }
+
     // Inicia la transición cinematográfica en dos fases (Ascenso a contrapicado -> Cambio -> Descenso a picado)
     startModelTransition(onHiddenSwap, onComplete) {
         if (this.transitionState !== "NONE") return;
@@ -8714,6 +9440,47 @@ class OrbitalCameraController {
     }
 
     update(dt, isBandInteractionActive) {
+        // 0. Espera y descenso cinematográfico inicial desde la pantalla introductoria hacia Valparaíso (Sección 3.2)
+        if (this.transitionState === "INTRO_WAITING") {
+            this.updateCameraTransform();
+            return;
+        }
+
+        if (this.transitionState === "INTRO_DESCENDING") {
+            this.transitionElapsed += dt;
+            const durIntro = this.cfg.introDescentDuration || 1.38;
+            const t = Math.min(1.0, this.transitionElapsed / durIntro);
+            const easeOut = 1 - Math.pow(1 - t, 3.0);
+
+            this.azimuthAngle = THREE.MathUtils.lerp(this.startTransAzimuth, this.cfg.initialAzimuthAngle, easeOut);
+            this.polarAngle = THREE.MathUtils.lerp(this.startTransPolar, this.cfg.initialPolarAngle, easeOut);
+            this.radius = THREE.MathUtils.lerp(this.startTransRadius, this.cfg.initialRadius, easeOut);
+            this.orbitPivot.set(0, 0, 0);
+            this.lookTargetOffset.set(0, (1.0 - easeOut) * 128.0, 0);
+
+            this.targetAzimuthAngle = this.azimuthAngle;
+            this.targetPolarAngle = this.polarAngle;
+            this.targetRadius = this.radius;
+
+            this.updateCameraTransform();
+
+            if (t >= 1.0) {
+                this.orbitPivot.set(0, 0, 0);
+                this.targetOrbitPivot.set(0, 0, 0);
+                this.lookTargetOffset.set(0, 0, 0);
+                this.transitionState = "NONE";
+                this.autoRotateBlend = 0.18;
+                this.updateCameraTransform();
+
+                if (typeof this.onTransitionCompleteCallback === "function") {
+                    const cb = this.onTransitionCompleteCallback;
+                    this.onTransitionCompleteCallback = null;
+                    cb();
+                }
+            }
+            return;
+        }
+
         // 1. Transición cinematográfica entre modelos
         if (this.transitionState === "ASCENDING") {
             this.transitionElapsed += dt;
@@ -8850,13 +9617,14 @@ function enforceUniformFilterMenuDimensions() {
 }
 
 const SCENE_REGISTRY = {
-    activeModelKey: "buenos-aires",
+    activeModelKey: "valparaiso",
     models: {},
     backgroundSystem: null,
     infoPanel: null,
     filterController: null,
     interactionManager: null,
     cameraController: null,
+    introController: null,
     compositionModule: {
         computeGlobalBandTotalScale,
         computeGlobalDominantCategoryScale,
@@ -8896,6 +9664,153 @@ const SCENE_REGISTRY = {
 };
 
 window.SCENE_REGISTRY = SCENE_REGISTRY;
+
+// ==========================================================
+// 14.5. CONTROLADOR DE PANTALLA INTRODUCTORIA Y CASCADA DOMINÓ (Secciones 1, 2 y 4)
+// ==========================================================
+
+class IntroScreenController {
+    constructor(onEnterCallback) {
+        this.screenEl = document.getElementById("intro-screen");
+        this.titleEl = document.getElementById("intro-title");
+        this.subtitleEl = document.getElementById("intro-subtitle");
+        this.enterBtnEl = document.getElementById("intro-enter-btn");
+        this.onEnterCallback = onEnterCallback;
+
+        this.titleFullText = "Bandas perceptivas";
+        this.subtitleFullText = "¿Qué elementos hacen a los adultos mayores cambiar la percepción de su entorno?";
+
+        this.elapsed = 0.0;
+        this.titleStartDelay = 0.10;
+        this.titleTypeDuration = 0.56;
+        this.subtitleStartDelay = 0.72;
+        this.subtitleTypeDuration = 1.08;
+
+        this.isTypingDone = false;
+        this.hasEntered = false;
+
+        this.bindEvents();
+        this.renderTypingState(0.0);
+    }
+
+    bindEvents() {
+        if (!this.enterBtnEl) return;
+        this.enterBtnEl.addEventListener("click", () => {
+            this.triggerEnterTransition();
+        });
+    }
+
+    renderTypingState(elapsed) {
+        if (!this.titleEl || !this.subtitleEl) return;
+
+        // 1.1. Escritura progresiva rápida del título «Bandas perceptivas»
+        const titleP = THREE.MathUtils.clamp(
+            (elapsed - this.titleStartDelay) / Math.max(0.05, this.titleTypeDuration),
+            0,
+            1
+        );
+        const titleChars = Math.floor(this.titleFullText.length * titleP);
+        const titleSlice = this.titleFullText.slice(0, titleChars);
+
+        if (titleP < 1.0) {
+            this.titleEl.innerHTML = `${titleSlice}<span class="intro-typing-cursor" aria-hidden="true"></span>`;
+            this.subtitleEl.textContent = "";
+            return;
+        }
+
+        this.titleEl.textContent = this.titleFullText;
+
+        // 1.2. Escritura progresiva del subtítulo debajo del título
+        const subP = THREE.MathUtils.clamp(
+            (elapsed - this.subtitleStartDelay) / Math.max(0.05, this.subtitleTypeDuration),
+            0,
+            1
+        );
+        const subChars = Math.floor(this.subtitleFullText.length * subP);
+        const subSlice = this.subtitleFullText.slice(0, subChars);
+
+        if (subP < 1.0) {
+            this.subtitleEl.innerHTML = `${subSlice}<span class="intro-typing-cursor" aria-hidden="true"></span>`;
+        } else {
+            this.subtitleEl.textContent = this.subtitleFullText;
+            this.isTypingDone = true;
+        }
+    }
+
+    update(dt) {
+        if (this.hasEntered || this.isTypingDone) return;
+        this.elapsed += dt;
+        this.renderTypingState(this.elapsed);
+    }
+
+    triggerEnterTransition() {
+        if (this.hasEntered) return;
+        this.hasEntered = true;
+        this.isTypingDone = true;
+
+        // Garantizar que los textos estén completos sin cursor antes de ascender tras sus máscaras invisibles
+        if (this.titleEl) {
+            this.titleEl.textContent = this.titleFullText;
+        }
+        if (this.subtitleEl) {
+            this.subtitleEl.textContent = this.subtitleFullText;
+        }
+
+        // 2.3. Contracción tipo iris out del botón de entrada
+        if (this.enterBtnEl) {
+            this.enterBtnEl.disabled = true;
+            this.enterBtnEl.classList.add("is-iris-out");
+        }
+
+        // 2.1 y 2.2. Desplazamiento ascendente del título y subtítulo detrás de sus respectivas máscaras invisibles
+        if (this.screenEl) {
+            this.screenEl.classList.add("is-exiting");
+            this.screenEl.setAttribute("aria-hidden", "true");
+        }
+
+        // Revelar suavemente el HUD superior mientras la cámara desciende hacia Valparaíso
+        setTimeout(() => {
+            document.body.classList.remove("is-intro-active");
+        }, 320);
+
+        setTimeout(() => {
+            if (this.screenEl) {
+                this.screenEl.classList.add("is-hidden");
+            }
+        }, 960);
+
+        if (typeof this.onEnterCallback === "function") {
+            this.onEnterCallback();
+        }
+    }
+}
+
+/**
+ * Ordena espacialmente las bandas del modelo inicial (Valparaíso) de Noroeste a Sureste
+ * para configurar la secuencia progresiva de caída en cascada tipo dominó (Sección 4.2).
+ */
+function prepareModelIntroDominoCascade(model) {
+    if (!model || !model.bands) return;
+
+    const sortedBands = [...model.bands].sort((a, b) => {
+        const ax = a.config.position.x;
+        const az = a.config.position.z;
+        const bx = b.config.position.x;
+        const bz = b.config.position.z;
+        const scoreA = ax * 0.88 + az * 0.52;
+        const scoreB = bx * 0.88 + bz * 0.52;
+        return scoreA - scoreB;
+    });
+
+    const initialLeadDelay = 0.26;
+    const dominoStaggerStep = 0.076;
+    const bandCascadeDuration = 1.32;
+
+    for (let i = 0; i < sortedBands.length; i++) {
+        const delay = initialLeadDelay + i * dominoStaggerStep;
+        sortedBands[i].prepareIntroCascade(delay, bandCascadeDuration);
+    }
+}
 
 // ==========================================================
 // 15. INICIALIZACIÓN, ALTERNANCIA DE MODELOS Y RENDERIZADO
@@ -8951,24 +9866,28 @@ function initInteractiveScene() {
     rimLight.position.set(-24, 20, -22);
     scene.add(rimLight);
 
-    // 1. Construir fondo animado pixelizado y ambos modelos 3D de manera independiente, precompilándolos en GPU
-    const backgroundSystem = new PixelatedSerpentineBackground3D(scene, "buenos-aires");
+    // 1. Construir fondo animado pixelizado e inicializar Valparaíso como primer modelo por defecto (Sección 3.1)
+    const backgroundSystem = new PixelatedSerpentineBackground3D(scene, "valparaiso");
     const buenosAiresModel = createBuenosAiresModel(scene);
     const valparaisoModel = createValparaisoModel(scene);
 
     SCENE_REGISTRY.backgroundSystem = backgroundSystem;
     SCENE_REGISTRY.models["buenos-aires"] = buenosAiresModel;
     SCENE_REGISTRY.models["valparaiso"] = valparaisoModel;
-    SCENE_REGISTRY.activeModelKey = "buenos-aires";
+    SCENE_REGISTRY.activeModelKey = "valparaiso";
+
+    if (geoCityEl) geoCityEl.textContent = valparaisoModel.city;
+    if (geoNeighborhoodEl) geoNeighborhoodEl.textContent = valparaisoModel.neighborhood;
     if (switchLabel) {
-        switchLabel.textContent = buenosAiresModel.switchButtonText;
+        switchLabel.textContent = valparaisoModel.switchButtonText;
     }
 
     // Precompilar shaders de ambos modelos para garantizar cambio instantáneo sin tirones
+    buenosAiresModel.rootGroup.visible = true;
     valparaisoModel.rootGroup.visible = true;
     renderer.compile(scene, camera);
-    valparaisoModel.rootGroup.visible = false;
-    buenosAiresModel.rootGroup.visible = true;
+    buenosAiresModel.rootGroup.visible = false;
+    valparaisoModel.rootGroup.visible = true;
 
     // 2. Actualizar texturas de texto 3D de ambos modelos una vez cargada la fuente Poppins
     let fontsReadyResolved = false;
@@ -8983,7 +9902,7 @@ function initInteractiveScene() {
         fontsReadyResolved = true;
     }
 
-    // 3. Inicializar panel de información, cámara, interacción y filtros cromáticos
+    // 3. Inicializar panel de información, cámara, interacción y filtros cromáticos sobre Valparaíso
     let interactionManager = null;
 
     const infoPanel = new StreetInfoPanelController(() => {
@@ -8996,7 +9915,7 @@ function initInteractiveScene() {
     interactionManager = new BandInteractionManager(
         camera,
         renderer.domElement,
-        buenosAiresModel.bands,
+        valparaisoModel.bands,
         infoPanel,
         cameraController
     );
@@ -9006,10 +9925,31 @@ function initInteractiveScene() {
     );
     enforceUniformFilterMenuDimensions();
 
+    // Preparar la entrada inicial desde la pantalla introductoria:
+    // - Superficie de Valparaíso intacta en su ubicación original
+    // - Cámara posicionada en ángulo elevado lista para descender hacia Valparaíso
+    // - Bandas de Valparaíso preparadas para caer en secuencia tipo dominó con sus bandas secundarias
+    let isInitialCascadeSequenceLocked = true;
+    if (switchBtn) {
+        switchBtn.disabled = true;
+    }
+    interactionManager.setTransitionLocked(true);
+    cameraController.setIntroWaitingPose();
+    prepareModelIntroDominoCascade(valparaisoModel);
+
+    const introController = new IntroScreenController(() => {
+        // Iniciar el descenso cinematográfico de la cámara hacia Valparaíso y activar la caída dominó de bandas
+        valparaisoModel.bands.forEach((b) => b.startIntroCascadeRun());
+        cameraController.startIntroDescent(() => {
+            // La cámara alcanzó su posición original; la interacción se desbloqueará al finalizar la última banda
+        });
+    });
+
     SCENE_REGISTRY.infoPanel = infoPanel;
     SCENE_REGISTRY.interactionManager = interactionManager;
     SCENE_REGISTRY.filterController = filterController;
     SCENE_REGISTRY.cameraController = cameraController;
+    SCENE_REGISTRY.introController = introController;
 
     // 4. Lógica del botón flotante superior para alternar entre Buenos Aires y Valparaíso
     if (switchBtn) {
@@ -9086,12 +10026,17 @@ function initInteractiveScene() {
 
         const activeModel = SCENE_REGISTRY.getActiveModel();
 
+        if (introController) {
+            introController.update(dt);
+        }
+
         backgroundSystem.update(dt);
         interactionManager.update(cameraController.isDragging, dt);
         cameraController.update(dt, interactionManager.hasActiveBandInteraction());
 
         if (activeModel) {
             let anyFilterTransition = false;
+            let anyIntroCascadePending = false;
             const activeBands = activeModel.bands;
 
             for (let i = 0; i < activeBands.length; i++) {
@@ -9101,6 +10046,26 @@ function initInteractiveScene() {
                     anyFilterTransition = true;
                 }
                 b.update(dt, camera);
+                if (b.introCascadeActive) {
+                    anyIntroCascadePending = true;
+                }
+            }
+
+            // Sección 4.4: Habilitar interacción libre cuando todas las bandas principales y secundarias
+            // hayan finalizado la secuencia dominó y la cámara haya completado su descenso inicial
+            if (
+                isInitialCascadeSequenceLocked &&
+                introController &&
+                introController.hasEntered &&
+                !anyIntroCascadePending &&
+                cameraController.transitionState === "NONE"
+            ) {
+                isInitialCascadeSequenceLocked = false;
+                interactionManager.setTransitionLocked(false);
+                if (switchBtn) {
+                    switchBtn.disabled = false;
+                }
+                activeModel.triggerSurfaceReflection();
             }
 
             if (anyFilterTransition) {
