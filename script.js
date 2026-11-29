@@ -240,12 +240,12 @@ const SCENE_CONFIG = {
     },
     bandLabelDefaults: {
         initialHeight: 0.48,
-        hoverHeight: 1.45,
-        separation: 0.26,
+        hoverHeight: 1.72,
+        separation: 0.28,
         textSize: 1.34,
         hoverScale: 1.40,
-        orientationInDuration: 0.22,
-        orientationOutDuration: 0.82,
+        orientationInDuration: 0.24,
+        orientationOutDuration: 0.76,
         maxBloomIntensity: 0.40,
         disabledTextColor: 0x5c6270
     }
@@ -3155,11 +3155,17 @@ class BandLabel3D {
         );
         this.group.scale.setScalar(this.currentScale);
 
-        const sampleCoord = isHorizontal ? this.config.position.x : this.config.position.z;
+        // En estado normal (orientationBlend = 0), mantener la posición de reposo configurada.
+        // En hover o selección (orientationBlend -> 1), desplazar suavemente el nombre hacia el centro
+        // geométrico longitudinal y transversal de su propia banda (Sección 3).
+        const restLongCoord = isHorizontal ? this.config.position.x : this.config.position.z;
+        const bandCenterLongCoord = isHorizontal ? band.config.position.x : band.config.position.z;
+        const sampleCoord = THREE.MathUtils.lerp(restLongCoord, bandCenterLongCoord, orientationBlend);
+
         const { elevationAtPoint, lateralAtPoint } = band.getDisplacementAtCoordinate(sampleCoord);
 
-        // Asegurar que la etiqueta en reposo quede por encima de la altura propia de la banda
-        // y de cualquier banda perpendicular más alta que cruce en la posición del texto
+        // Asegurar que la etiqueta quede siempre por encima de la altura propia de la banda
+        // y de cualquier banda perpendicular que cruce en la posición actual del texto
         let localSurfaceHeight = band.config.thickness;
         if (band.perpendicularBands && band.perpendicularBands.length > 0) {
             for (let i = 0; i < band.perpendicularBands.length; i++) {
@@ -3167,9 +3173,12 @@ class BandLabel3D {
                 if (!band.doesPerpendicularBandIntersect(perp)) continue;
                 const perpCoord = isHorizontal ? perp.config.position.x : perp.config.position.z;
                 if (Math.abs(sampleCoord - perpCoord) <= (perp.config.width * 0.85 + this.config.textSize * 0.9)) {
-                    const perpSampleCoord = isHorizontal ? this.config.position.z : this.config.position.x;
+                    const perpSampleCoord = isHorizontal ? band.config.position.z : band.config.position.x;
                     const perpWaveDisp = perp.getDisplacementAtCoordinate(perpSampleCoord).elevationAtPoint;
-                    localSurfaceHeight = Math.max(localSurfaceHeight, perp.config.thickness + Math.max(0, perpWaveDisp - elevationAtPoint));
+                    localSurfaceHeight = Math.max(
+                        localSurfaceHeight,
+                        perp.config.thickness + Math.max(0, perpWaveDisp - elevationAtPoint)
+                    );
                 }
             }
         }
@@ -3178,13 +3187,17 @@ class BandLabel3D {
         const restY = Math.max(baseTopY, this.config.initialHeight);
         const extraHoverY = this.config.hoverHeight * orientationBlend;
 
+        const bandTransverseCenter = isHorizontal ? band.config.position.z : band.config.position.x;
+        const restTransverseCoord = isHorizontal ? this.config.position.z : this.config.position.x;
+        const activeTransverseCoord = THREE.MathUtils.lerp(restTransverseCoord, bandTransverseCenter, orientationBlend);
+
         const worldX = isHorizontal
-            ? this.config.position.x
-            : this.config.position.x + lateralAtPoint;
+            ? sampleCoord
+            : activeTransverseCoord + lateralAtPoint;
 
         const worldZ = isHorizontal
-            ? this.config.position.z + lateralAtPoint
-            : this.config.position.z;
+            ? activeTransverseCoord + lateralAtPoint
+            : sampleCoord;
 
         const worldY = restY + elevationAtPoint + extraHoverY;
         this.group.position.set(worldX, worldY, worldZ);
@@ -3599,9 +3612,49 @@ class RedBandDualTrail3D {
                 trailWaveClock: 0.0,
                 laggedElevation: 0.0,
                 laggedLateral: 0.0,
-                laggedContactNormU: 0.5
+                laggedContactNormU: 0.5,
+                isReturning: false,
+                returnElapsed: 0.0,
+                returnDuration: idx === 0 ? 0.56 : 0.72,
+                returnStartElevation: 0.0,
+                returnStartLateral: 0.0,
+                returnStartContactU: 0.5
             });
         });
+    }
+
+    /**
+     * Inicia la animación de retorno coordinada y acelerada de ambas estelas al deseleccionar
+     * o retirar el hover de una banda roja (Sección 6).
+     */
+    startReturnAnimation() {
+        if (!this.isEnabled || this.trailItems.length === 0) return;
+
+        const baseBandReturn = Math.max(0.25, (this.band && this.band.config.returnDuration) || 1.05);
+        for (let i = 0; i < this.trailItems.length; i++) {
+            const item = this.trailItems[i];
+            item.isReturning = true;
+            item.returnElapsed = 0.0;
+            // La primera estela retorna más rápido (58% del tiempo base) y la segunda le sigue coordinadamente (74%)
+            item.returnDuration = i === 0 ? (baseBandReturn * 0.58) : (baseBandReturn * 0.74);
+            item.returnStartElevation = Math.max(item.laggedElevation, this.band.currentElevation * (i === 0 ? 0.92 : 0.85));
+            item.returnStartLateral = item.laggedLateral;
+            item.returnStartContactU = item.laggedContactNormU;
+        }
+    }
+
+    /**
+     * Verifica si ambas estelas han completado realmente su recorrido de retorno hasta la posición original.
+     */
+    hasCompletedReturn() {
+        if (!this.isEnabled || this.trailItems.length === 0) return true;
+        for (let i = 0; i < this.trailItems.length; i++) {
+            const item = this.trailItems[i];
+            if (item.isReturning || item.laggedElevation > 0.0008 || Math.abs(item.laggedLateral) > 0.0008) {
+                return false;
+            }
+        }
+        return true;
     }
 
     update(dt) {
@@ -3621,27 +3674,75 @@ class RedBandDualTrail3D {
         const normIntensity = wp ? wp.normalizedDominantCount : 0.5;
         const maxElev = Math.max(0.01, this.band.config.maxElevation);
         const crestVolumeFactor = SCENE_CONFIG.bandDefaults.mountainCrestVolumeBoost || 0.30;
+        const isBandActive = (this.band.state === "HOVERED" || this.band.isSelected) && this.band.isFilterEnabled;
 
         for (let tIdx = 0; tIdx < this.trailItems.length; tIdx++) {
             const item = this.trailItems[tIdx];
             const c = item.cfg;
 
-            // Reloj interno suavizado para que las siluetas acompañen el movimiento a menor velocidad (Sección 1)
+            // Reloj interno suavizado para que las siluetas acompañen el movimiento a menor velocidad
             const phaseScale = c.phaseSpeedScale !== undefined ? c.phaseSpeedScale : 0.50;
             item.trailWaveClock += dt * phaseScale;
 
-            // Retraso exponencial más pausado sobre la elevación y deformación lateral de la banda
-            const lagBlend = dt > 0 ? (1 - Math.exp(-(c.lerpRate || 4.0) * dt)) : 1.0;
-            const vertexFollowBlend = dt > 0 ? (1 - Math.exp(-(c.vertexFollowRate || 3.5) * dt)) : 1.0;
+            let vertexFollowBlend;
 
-            item.laggedElevation = THREE.MathUtils.lerp(item.laggedElevation, this.band.currentElevation, lagBlend);
-            item.laggedLateral = THREE.MathUtils.lerp(item.laggedLateral, this.band.currentLateral, lagBlend);
-            item.laggedContactNormU = THREE.MathUtils.lerp(item.laggedContactNormU, this.band.contactNormU, lagBlend);
+            if (isBandActive) {
+                item.isReturning = false;
+                item.returnElapsed = 0.0;
+
+                const lagBlend = dt > 0 ? (1 - Math.exp(-(c.lerpRate || 4.0) * dt)) : 1.0;
+                vertexFollowBlend = dt > 0 ? (1 - Math.exp(-(c.vertexFollowRate || 3.5) * dt)) : 1.0;
+
+                item.laggedElevation = THREE.MathUtils.lerp(item.laggedElevation, this.band.currentElevation, lagBlend);
+                item.laggedLateral = THREE.MathUtils.lerp(item.laggedLateral, this.band.currentLateral, lagBlend);
+                item.laggedContactNormU = THREE.MathUtils.lerp(item.laggedContactNormU, this.band.contactNormU, lagBlend);
+            } else if (item.isReturning || this.band.state === "RETURNING" || item.laggedElevation > 0.0005 || Math.abs(item.laggedLateral) > 0.0005) {
+                if (!item.isReturning) {
+                    item.isReturning = true;
+                    item.returnElapsed = 0.0;
+                    const baseBandReturn = Math.max(0.25, this.band.config.returnDuration || 1.05);
+                    item.returnDuration = tIdx === 0 ? (baseBandReturn * 0.58) : (baseBandReturn * 0.74);
+                    item.returnStartElevation = item.laggedElevation;
+                    item.returnStartLateral = item.laggedLateral;
+                    item.returnStartContactU = item.laggedContactNormU;
+                }
+
+                item.returnElapsed += dt;
+                const dur = Math.max(0.12, item.returnDuration);
+                const p = Math.min(1.0, item.returnElapsed / dur);
+
+                // Curva de descenso suave y más veloz que garantiza llegada exacta a 0 antes de finalizar el retorno
+                const cosineEase = 0.5 * (1.0 + Math.cos(Math.PI * p));
+                const verticalFactor = cosineEase * Math.pow(1.0 - p, 1.15);
+                const lateralFactor = Math.pow(1.0 - p, 2.0) * Math.cos(1.25 * Math.PI * p);
+
+                item.laggedElevation = item.returnStartElevation * verticalFactor;
+                item.laggedLateral = item.returnStartLateral * lateralFactor;
+                item.laggedContactNormU = THREE.MathUtils.lerp(item.returnStartContactU, 0.5, 1.0 - Math.pow(1.0 - p, 2.2));
+
+                // Incrementar progresivamente la tasa de seguimiento de vértices durante el descenso para evitar cola residual
+                const returnFollowRate = THREE.MathUtils.lerp((c.vertexFollowRate || 3.5) * 2.2, 24.0, p);
+                vertexFollowBlend = p >= 0.995
+                    ? 1.0
+                    : (dt > 0 ? (1 - Math.exp(-returnFollowRate * dt)) : 1.0);
+
+                if (p >= 1.0) {
+                    item.laggedElevation = 0.0;
+                    item.laggedLateral = 0.0;
+                    item.laggedContactNormU = 0.5;
+                    item.isReturning = false;
+                }
+            } else {
+                item.laggedElevation = 0.0;
+                item.laggedLateral = 0.0;
+                item.laggedContactNormU = 0.5;
+                vertexFollowBlend = dt > 0 ? (1 - Math.exp(-((c.vertexFollowRate || 3.5) * 1.35) * dt)) : 1.0;
+            }
 
             const delayedTime = item.trailWaveClock - (c.timeDelay || 0.22);
             const refTime = item.trailWaveClock;
 
-            const isTrailElevated = item.laggedElevation > 0.001 || Math.abs(item.laggedLateral) > 0.001;
+            const isTrailElevated = item.laggedElevation > 0.0005 || Math.abs(item.laggedLateral) > 0.0005;
             const trailElevRatio = THREE.MathUtils.clamp(item.laggedElevation / maxElev, 0, 1);
 
             const posAttr = item.geometry.attributes.position;
@@ -3717,16 +3818,23 @@ class RedBandDualTrail3D {
         }
     }
 
-    reset() {
+    reset(hardSnapToRest = false) {
         if (!this.isEnabled) return;
         for (let i = 0; i < this.trailItems.length; i++) {
             const item = this.trailItems[i];
+            item.isReturning = false;
+            item.returnElapsed = 0.0;
             item.laggedElevation = 0.0;
             item.laggedLateral = 0.0;
             item.laggedContactNormU = 0.5;
-            item.smoothedPositions.set(item.restPositions);
-            item.geometry.attributes.position.array.set(item.restPositions);
-            item.geometry.attributes.position.needsUpdate = true;
+            if (hardSnapToRest) {
+                item.smoothedPositions.set(item.restPositions);
+                item.geometry.attributes.position.array.set(item.restPositions);
+                item.geometry.attributes.position.needsUpdate = true;
+            }
+        }
+        if (hardSnapToRest) {
+            this.update(0.0);
         }
     }
 }
@@ -3848,9 +3956,15 @@ class ElasticBand {
         this.initialContactTransverse = null;
         this.targetLateral = 0;
 
+        if (this.redDualTrail) {
+            this.redDualTrail.startReturnAnimation();
+        }
+
         if (this.currentElevation <= 0.001 && Math.abs(this.currentLateral) <= 0.001) {
-            this.resetToRest();
-            return;
+            if (!this.redDualTrail || this.redDualTrail.hasCompletedReturn()) {
+                this.resetToRest(false);
+                return;
+            }
         }
 
         this.state = "RETURNING";
@@ -4435,12 +4549,14 @@ class ElasticBand {
             const verticalFactor = cosineEase * Math.pow(1 - p, 0.75);
             const lateralFactor = Math.pow(1 - p, 2.1) * Math.cos(1.45 * Math.PI * p);
 
-            this.currentElevation = this.returnStartElevation * verticalFactor;
-            this.currentLateral = this.returnStartLateral * lateralFactor;
+            this.currentElevation = p >= 1.0 ? 0.0 : (this.returnStartElevation * verticalFactor);
+            this.currentLateral = p >= 1.0 ? 0.0 : (this.returnStartLateral * lateralFactor);
             this.contactNormU = THREE.MathUtils.lerp(this.contactNormU, 0.5, dt * 3.5);
 
-            if (p >= 1.0) {
-                this.resetToRest();
+            const trailsFinished = !this.redDualTrail || this.redDualTrail.hasCompletedReturn();
+
+            if (p >= 1.0 && trailsFinished) {
+                this.resetToRest(false);
                 deformedThisFrame = true;
             } else {
                 this.applyDeformation();
@@ -4612,7 +4728,7 @@ class ElasticBand {
         }
     }
 
-    resetToRest() {
+    resetToRest(hardReset = false) {
         this.state = "IDLE";
         this.isHovered = false;
         this.returnElapsed = 0;
@@ -4634,8 +4750,11 @@ class ElasticBand {
         if (this.secondaryStack) {
             this.secondaryStack.reset();
         }
-        if (this.redDualTrail) {
-            this.redDualTrail.reset();
+        // Solo reiniciar abruptamente las estelas cuando se cambie de modelo fuera de cámara (hardReset = true).
+        // Al finalizar un retorno normal (hardReset = false), las estelas ya completaron su curva de descenso suave
+        // y continúan su animación de reposo sin ningún corte ni salto de posición (Sección 6).
+        if (this.redDualTrail && hardReset) {
+            this.redDualTrail.reset(true);
         }
 
         this.geometry.computeBoundingBox();
@@ -5171,9 +5290,10 @@ function disableDecorativeRaycast(rootObject) {
 }
 
 /**
- * Crea una pieza low-poly estilo PS1 compuesta por:
- * 1) Malla superficial translúcida sin texturas (THREE.Mesh + THREE.MeshBasicMaterial con polygonOffset)
- * 2) Estructura de aristas poligonales reales (THREE.LineSegments + THREE.EdgesGeometry)
+ * Crea una pieza low-poly estilo PS1 en modo WIREFRAME PURO (Sección 2):
+ * - Elimina por completo cualquier malla superficial o relleno de caras poligonales.
+ * - Representa el volumen tridimensional exclusivamente mediante sus aristas estructurales
+ *   (THREE.LineSegments a partir de aristas poligonales deduplicadas o THREE.EdgesGeometry).
  */
 function createPS1LowPolyPart(geometry, options = {}) {
     const partGroup = new THREE.Group();
@@ -5181,32 +5301,22 @@ function createPS1LowPolyPart(geometry, options = {}) {
         partGroup.name = options.name;
     }
 
-    const fillColor = options.fillColor !== undefined ? options.fillColor : PS1_LOW_POLY_PALETTE.bodySurface;
-    const fillOpacity = options.fillOpacity !== undefined ? options.fillOpacity : 0.36;
     const edgeColor = options.edgeColor !== undefined ? options.edgeColor : PS1_LOW_POLY_PALETTE.edgePrimary;
-    const edgeOpacity = options.edgeOpacity !== undefined ? options.edgeOpacity : 0.84;
-    const thresholdAngle = options.thresholdAngle !== undefined ? options.thresholdAngle : 16;
-
-    const surfaceMat = new THREE.MeshBasicMaterial({
-        color: fillColor,
-        transparent: true,
-        opacity: fillOpacity,
-        side: THREE.DoubleSide,
-        depthTest: true,
-        depthWrite: false,
-        polygonOffset: true,
-        polygonOffsetFactor: 1,
-        polygonOffsetUnits: 1
-    });
-
-    const surfaceMesh = new THREE.Mesh(geometry, surfaceMat);
-    surfaceMesh.name = options.name ? `${options.name}-surface` : "ps1-lowpoly-surface";
-    surfaceMesh.raycast = () => {};
-    surfaceMesh.renderOrder = options.renderOrder !== undefined ? options.renderOrder : 2;
-    partGroup.add(surfaceMesh);
+    const edgeOpacity = options.edgeOpacity !== undefined ? options.edgeOpacity : 0.88;
+    const thresholdAngle = options.thresholdAngle !== undefined ? options.thresholdAngle : 12;
 
     if (options.showEdges !== false) {
-        const edgesGeo = new THREE.EdgesGeometry(geometry, thresholdAngle);
+        let edgesGeo;
+        if (geometry && geometry.userData && geometry.userData.wireframePositions) {
+            edgesGeo = new THREE.BufferGeometry();
+            edgesGeo.setAttribute(
+                "position",
+                new THREE.BufferAttribute(geometry.userData.wireframePositions, 3)
+            );
+        } else {
+            edgesGeo = new THREE.EdgesGeometry(geometry, thresholdAngle);
+        }
+
         const edgesMat = new THREE.LineBasicMaterial({
             color: edgeColor,
             transparent: true,
@@ -5215,7 +5325,7 @@ function createPS1LowPolyPart(geometry, options = {}) {
             depthWrite: false
         });
         const edgesLine = new THREE.LineSegments(edgesGeo, edgesMat);
-        edgesLine.name = options.name ? `${options.name}-edges` : "ps1-lowpoly-edges";
+        edgesLine.name = options.name ? `${options.name}-wireframe` : "ps1-lowpoly-wireframe";
         edgesLine.raycast = () => {};
         edgesLine.renderOrder = (options.renderOrder !== undefined ? options.renderOrder : 2) + 1;
         partGroup.add(edgesLine);
@@ -5227,7 +5337,9 @@ function createPS1LowPolyPart(geometry, options = {}) {
 
 /**
  * Construye una geometría BufferGeometry personalizada conectando una secuencia de anillos
- * poligonales 3D (cada anillo es un array de N vértices [x, y, z]).
+ * poligonales 3D (cada anillo es un array de N vértices [x, y, z]) y extrae simultáneamente
+ * sus aristas estructurales limpias y deduplicadas (anillos + aristas longitudinales, sin
+ * diagonales internas de triangulación) para el renderizado wireframe puro (Sección 2).
  */
 function createLoftedRingsGeometry(rings, options = {}) {
     const numRings = rings.length;
@@ -5240,18 +5352,35 @@ function createLoftedRingsGeometry(rings, options = {}) {
 
     const positions = [];
     const indices = [];
+    const wireSegments = [];
+    const seenEdges = new Set();
+
+    const quantKey = (v) => `${Math.round(v[0] * 1000)},${Math.round(v[1] * 1000)},${Math.round(v[2] * 1000)}`;
+    const addUniqueWireEdge = (vA, vB) => {
+        const kA = quantKey(vA);
+        const kB = quantKey(vB);
+        if (kA === kB) return;
+        const edgeKey = kA < kB ? `${kA}|${kB}` : `${kB}|${kA}`;
+        if (seenEdges.has(edgeKey)) return;
+        seenEdges.add(edgeKey);
+        wireSegments.push(vA[0], vA[1], vA[2], vB[0], vB[1], vB[2]);
+    };
 
     for (let r = 0; r < numRings; r++) {
         const ring = rings[r];
         for (let s = 0; s < ringSize; s++) {
             const v = ring[s];
             positions.push(v[0], v[1], v[2]);
+            const vNext = ring[(s + 1) % ringSize];
+            addUniqueWireEdge(v, vNext);
         }
     }
 
     for (let r = 0; r < numRings - 1; r++) {
         const rowA = r * ringSize;
         const rowB = (r + 1) * ringSize;
+        const ringA = rings[r];
+        const ringB = rings[r + 1];
         for (let s = 0; s < ringSize; s++) {
             const nextS = (s + 1) % ringSize;
             const a0 = rowA + s;
@@ -5261,6 +5390,8 @@ function createLoftedRingsGeometry(rings, options = {}) {
 
             indices.push(a0, b0, a1);
             indices.push(a1, b0, b1);
+
+            addUniqueWireEdge(ringA[s], ringB[s]);
         }
     }
 
@@ -5300,6 +5431,7 @@ function createLoftedRingsGeometry(rings, options = {}) {
     geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
     geometry.setIndex(indices);
     geometry.computeVertexNormals();
+    geometry.userData.wireframePositions = new Float32Array(wireSegments);
     return geometry;
 }
 
@@ -6457,6 +6589,69 @@ function mountLowPolyModelInBlock(parentGroup, modelGroup, blockDescriptor, opti
     return modelGroup;
 }
 
+/**
+ * Posiciona y escala un modelo 3D wireframe tomando como referencia directa las coordenadas 3D
+ * y las dimensiones reales de la etiqueta (landmark) existente, ubicándolo fuera de la superficie
+ * principal del mapa y manteniendo una separación visual limpia respecto al texto (Sección 1).
+ */
+function mountLowPolyModelAtLandmark(parentGroup, modelGroup, landmarkDescriptor, options = {}) {
+    if (!parentGroup || !modelGroup || !landmarkDescriptor) return null;
+
+    if (options.rotationY !== undefined) {
+        modelGroup.rotation.y = options.rotationY;
+    }
+
+    modelGroup.position.set(0, 0, 0);
+    modelGroup.scale.set(1, 1, 1);
+    modelGroup.updateMatrixWorld(true);
+
+    const rawBox = new THREE.Box3().setFromObject(modelGroup);
+    const rawSize = new THREE.Vector3();
+    const rawCenter = new THREE.Vector3();
+    rawBox.getSize(rawSize);
+    rawBox.getCenter(rawCenter);
+
+    const targetFootprintW = options.targetWidth !== undefined ? options.targetWidth : 2.55;
+    const targetFootprintD = options.targetDepth !== undefined ? options.targetDepth : 2.55;
+    const maxHeight = options.maxHeight !== undefined ? options.maxHeight : 2.95;
+
+    const scaleX = rawSize.x > 1e-4 ? (targetFootprintW / rawSize.x) : 1.0;
+    const scaleZ = rawSize.z > 1e-4 ? (targetFootprintD / rawSize.z) : 1.0;
+    const scaleY = rawSize.y > 1e-4 ? (maxHeight / rawSize.y) : 1.0;
+
+    const uniformScale = Math.min(scaleX, scaleZ, scaleY);
+    modelGroup.scale.setScalar(uniformScale);
+
+    const scaledHalfW = (rawSize.x * uniformScale) * 0.5;
+    const scaledHalfD = (rawSize.z * uniformScale) * 0.5;
+
+    const dirX = options.outwardDirX !== undefined ? options.outwardDirX : 0;
+    const dirZ = options.outwardDirZ !== undefined ? options.outwardDirZ : -1;
+    const separation = options.separation !== undefined ? options.separation : 0.62;
+
+    // Calcular el desplazamiento desde el centro real de la etiqueta hacia afuera del mapa
+    // usando las semidimensiones reales del plano de texto en el mundo y del modelo escalado
+    const labelHalfExtentX = (landmarkDescriptor.worldWidth || landmarkDescriptor.size || 0.86) * 0.5;
+    const labelHalfExtentZ = (landmarkDescriptor.worldDepth || landmarkDescriptor.size || 0.86) * 0.5;
+
+    const anchorX = landmarkDescriptor.x + dirX * (labelHalfExtentX + separation + scaledHalfW);
+    const anchorZ = landmarkDescriptor.z + dirZ * (labelHalfExtentZ + separation + scaledHalfD);
+    const surfaceY = options.surfaceY !== undefined
+        ? options.surfaceY
+        : (landmarkDescriptor.y !== undefined ? landmarkDescriptor.y : -0.08);
+
+    const offsetX = -rawCenter.x * uniformScale;
+    const offsetZ = -rawCenter.z * uniformScale;
+    const baseLiftY = -rawBox.min.y * uniformScale + 0.004;
+
+    modelGroup.position.set(anchorX + offsetX, surfaceY + baseLiftY, anchorZ + offsetZ);
+    modelGroup.updateMatrixWorld(true);
+
+    disableDecorativeRaycast(modelGroup);
+    parentGroup.add(modelGroup);
+    return modelGroup;
+}
+
 // 9.1 Constructor del Modelo de Buenos Aires (Barrio de San Nicolás)
 function createBuenosAiresModel(scene) {
     const rootGroup = new THREE.Group();
@@ -6683,7 +6878,7 @@ function createBuenosAiresModel(scene) {
         key: "buenos-aires",
         city: "Buenos Aires",
         neighborhood: "Barrio de San Nicolás",
-        switchButtonText: "Modelo de Valparaíso",
+        switchButtonText: "Cambiar a Valparaíso",
         rootGroup,
         dataEngine,
         bands,
@@ -6811,60 +7006,6 @@ function createValparaisoModel(scene) {
     addValpoBlock("col5-mid",        20.3,   0.0, 3.8, 6.2, 2.5, 4.5, false);
     addValpoBlock("col5-bot",        20.3,  10.0, 3.8, 6.2, 2.5, 4.5, false);
 
-    // ==========================================================
-    // MONUMENTOS 3D LOW-POLY DE VALPARAÍSO (Sección 4)
-    // ==========================================================
-    const valpoMonumentsGroup = new THREE.Group();
-    valpoMonumentsGroup.name = "valparaiso-low-poly-monuments";
-    surfaceGroup.add(valpoMonumentsGroup);
-
-    // 4.1. Cuadra inmediatamente debajo de Plaza Sotomayor (cx = -12.4, cz = +10.0):
-    // Estatua de una persona con bandera en la mano izquierda y sable en ángulo contrapicado en la mano derecha
-    const blockBelowSotomayor = valpoBlocksById.get("below-plaza-sotomayor");
-    if (blockBelowSotomayor) {
-        const heroStatue = createLowPolyStatue({
-            name: "valpo-estatua-bajo-sotomayor"
-        });
-        mountLowPolyModelInBlock(valpoMonumentsGroup, heroStatue, blockBelowSotomayor, {
-            marginRatio: 0.74,
-            maxHeight: 3.70,
-            rotationY: 0
-        });
-    }
-
-    // 4.2. Ubicación del Ascensor (cuadra superior entre Serrano y Cochrane: cx = 4.85, cz = -10.0):
-    // Posicionado en el tramo central libre entre las bandas verticales Almte. Muñoz (x = 1.8) y Almte. Goñi (x = 7.2)
-    // para quedar íntegramente dentro de la cuadra y sin tocar ninguna banda de datos
-    const blockAscensor = valpoBlocksById.get("ascensor-row1-block");
-    if (blockAscensor) {
-        const funicular = createLowPolyFunicular({
-            name: "valpo-ascensor-concepcion"
-        });
-        mountLowPolyModelInBlock(valpoMonumentsGroup, funicular, blockAscensor, {
-            centerX: 4.50,
-            centerZ: -10.0,
-            availableWidth: 3.40,
-            availableDepth: 4.50,
-            marginRatio: 0.76,
-            maxHeight: 3.25,
-            rotationY: 0
-        });
-    }
-
-    // 4.3. Plaza Echaurren (cuadra superior derecha junto a Plaza Echaurren: cx = 20.3, cz = -10.0):
-    // Fuente circular monumental de tres niveles progresivamente más pequeños
-    const blockPlazaEchaurren = valpoBlocksById.get("plaza-echaurren");
-    if (blockPlazaEchaurren) {
-        const valpoFountain = createLowPolyFountain({
-            name: "valpo-fuente-plaza-echaurren"
-        });
-        mountLowPolyModelInBlock(valpoMonumentsGroup, valpoFountain, blockPlazaEchaurren, {
-            marginRatio: 0.78,
-            maxHeight: 2.85,
-            rotationY: 0
-        });
-    }
-
     // Contorno superior con las 2 pestañas salientes de Sotomayor 1 y Sotomayor 2 y línea inferior costera
     const topZ = -16.8;
     const tabTopZ = -18.3;
@@ -6886,22 +7027,26 @@ function createValparaisoModel(scene) {
     lineGeo.setAttribute("position", new THREE.Float32BufferAttribute(linePositions, 3));
     surfaceGroup.add(new THREE.LineSegments(lineGeo, new THREE.LineBasicMaterial({ color: gridColor })));
 
-    // Textos 3D de hitos geográficos acostados y ligeramente hundidos del mapa de Barrio Puerto
+    // Textos 3D de hitos geográficos acostados del mapa de Barrio Puerto
     const landmarks = [
-        { lines: ["Plaza", "Sotomayor"], x: -12.4, z: 0.0, y: recuadroDepth + 0.03, size: 1.05, rotZ: 0, color: "#94a3b8" },
-        { lines: ["Ascensor", "Cordillera"], x: 7.5, z: -17.55, y: -0.08, size: 0.86, rotZ: 0, color: "#8a94a6" },
-        { lines: ["Estación", "Puerto"], x: -16.8, z: 17.65, y: -0.08, size: 0.84, rotZ: 0, color: "#8a94a6", italic: true },
-        { lines: ["Puerto"], x: 2.2, z: 17.55, y: -0.08, size: 0.90, rotZ: 0, color: "#94a3b8" },
-        { lines: ["Plaza", "Echaurren"], x: 23.25, z: -10.0, y: -0.08, size: 0.85, rotZ: Math.PI * 0.5, color: "#8a94a6" }
+        { id: "plaza-sotomayor", lines: ["Plaza", "Sotomayor"], x: -12.4, z: 0.0, y: recuadroDepth + 0.03, size: 1.05, rotZ: 0, color: "#94a3b8" },
+        { id: "ascensor", lines: ["Ascensor", "Cordillera"], x: 7.5, z: -17.55, y: -0.08, size: 0.86, rotZ: 0, color: "#8a94a6" },
+        { id: "estacion-puerto", lines: ["Estación", "Puerto"], x: -16.8, z: 17.65, y: -0.08, size: 0.84, rotZ: 0, color: "#8a94a6", italic: true },
+        { id: "puerto", lines: ["Puerto"], x: 2.2, z: 17.55, y: -0.08, size: 0.90, rotZ: 0, color: "#94a3b8" },
+        { id: "plaza-echaurren", lines: ["Plaza", "Echaurren"], x: 23.25, z: -10.0, y: -0.08, size: 0.85, rotZ: Math.PI * 0.5, color: "#8a94a6" }
     ];
 
     const landmarkMeshes = [];
+    const landmarksById = new Map();
+
     landmarks.forEach((lm) => {
         const { texture, aspect } = createStaticLandmarkTexture(lm.lines, {
             color: lm.color,
             italic: Boolean(lm.italic)
         });
-        const g = new THREE.PlaneGeometry(lm.size * aspect, lm.size);
+        const localW = lm.size * aspect;
+        const localH = lm.size;
+        const g = new THREE.PlaneGeometry(localW, localH);
         const m = new THREE.MeshBasicMaterial({
             map: texture,
             transparent: true,
@@ -6913,9 +7058,82 @@ function createValparaisoModel(scene) {
         mesh.position.set(lm.x, lm.y, lm.z);
         mesh.rotation.order = "XYZ";
         mesh.rotation.set(-Math.PI * 0.5, 0, lm.rotZ || 0);
+        mesh.raycast = () => {};
         surfaceGroup.add(mesh);
-        landmarkMeshes.push({ mesh, config: lm });
+
+        // Dimensiones reales proyectadas en los ejes X y Z del mundo considerando la rotación rotZ de la etiqueta
+        const isRotated90 = Math.abs(Math.sin(lm.rotZ || 0)) > 0.7;
+        const descriptor = {
+            ...lm,
+            mesh,
+            aspect,
+            worldWidth: isRotated90 ? localH : localW,
+            worldDepth: isRotated90 ? localW : localH
+        };
+        landmarkMeshes.push({ mesh, config: lm, descriptor });
+        if (lm.id) {
+            landmarksById.set(lm.id, descriptor);
+        }
     });
+
+    // ==========================================================
+    // MONUMENTOS 3D WIREFRAME DE VALPARAÍSO (Secciones 1, 2 y 4)
+    // ==========================================================
+    const valpoMonumentsGroup = new THREE.Group();
+    valpoMonumentsGroup.name = "valparaiso-low-poly-monuments";
+    surfaceGroup.add(valpoMonumentsGroup);
+
+    // 4.1. Cuadra inmediatamente debajo de Plaza Sotomayor (cx = -12.4, cz = +10.0):
+    // Estatua wireframe de una persona con bandera en la mano izquierda y sable en ángulo contrapicado en la mano derecha
+    const blockBelowSotomayor = valpoBlocksById.get("below-plaza-sotomayor");
+    if (blockBelowSotomayor) {
+        const heroStatue = createLowPolyStatue({
+            name: "valpo-estatua-bajo-sotomayor"
+        });
+        mountLowPolyModelInBlock(valpoMonumentsGroup, heroStatue, blockBelowSotomayor, {
+            marginRatio: 0.74,
+            maxHeight: 3.70,
+            rotationY: 0
+        });
+    }
+
+    // 1.1 y 4.2. Ascensor: posicionado fuera de la superficie principal del mapa utilizando como referencia
+    // directa las coordenadas reales de su etiqueta (x = 7.5, z = -17.55), con separación visual hacia afuera (-Z)
+    const ascensorLandmark = landmarksById.get("ascensor");
+    if (ascensorLandmark) {
+        const funicular = createLowPolyFunicular({
+            name: "valpo-ascensor-concepcion"
+        });
+        mountLowPolyModelAtLandmark(valpoMonumentsGroup, funicular, ascensorLandmark, {
+            outwardDirX: 0,
+            outwardDirZ: -1,
+            separation: 0.58,
+            targetWidth: 2.50,
+            targetDepth: 2.75,
+            maxHeight: 2.85,
+            surfaceY: ascensorLandmark.y,
+            rotationY: 0
+        });
+    }
+
+    // 1.2 y 4.3. Plaza Echaurren: fuente posicionada fuera de la superficie principal del mapa utilizando como
+    // referencia directa las coordenadas reales de la etiqueta «Plaza Echaurren» (x = 23.25, z = -10.0), hacia afuera (+X)
+    const plazaEchaurrenLandmark = landmarksById.get("plaza-echaurren");
+    if (plazaEchaurrenLandmark) {
+        const valpoFountain = createLowPolyFountain({
+            name: "valpo-fuente-plaza-echaurren"
+        });
+        mountLowPolyModelAtLandmark(valpoMonumentsGroup, valpoFountain, plazaEchaurrenLandmark, {
+            outwardDirX: 1,
+            outwardDirZ: 0,
+            separation: 0.58,
+            targetWidth: 2.40,
+            targetDepth: 2.40,
+            maxHeight: 2.65,
+            surfaceY: plazaEchaurrenLandmark.y,
+            rotationY: 0
+        });
+    }
 
     rootGroup.add(surfaceGroup);
 
@@ -6991,7 +7209,7 @@ function createValparaisoModel(scene) {
         key: "valparaiso",
         city: "Valparaíso",
         neighborhood: "Barrio Puerto",
-        switchButtonText: "Modelo de Buenos Aires",
+        switchButtonText: "Cambiar a Buenos Aires",
         rootGroup,
         dataEngine,
         bands,
@@ -7525,21 +7743,9 @@ class BandInteractionManager {
         this.isInfoPanelOpen = true;
         this.activePanelTab = "informacion";
 
-        // Centrar suavemente la cúspide del arco hacia el punto focal de la banda y su etiqueta
-        if (band.label && band.config.length > 0) {
-            const isH = band.config.orientation === "horizontal";
-            const bandCenterU = isH ? band.config.position.x : band.config.position.z;
-            const labelU = isH ? band.label.config.position.x : band.label.config.position.z;
-            const focusU = THREE.MathUtils.lerp(bandCenterU, labelU, 0.35);
-            const focusNormU = THREE.MathUtils.clamp(
-                ((focusU - bandCenterU) / band.config.length) + 0.5,
-                0.28,
-                0.72
-            );
-            band.targetNormU = focusNormU;
-        } else {
-            band.targetNormU = 0.5;
-        }
+        // Centrar la cúspide del arco en el centro geométrico de la banda seleccionada,
+        // alineada con la etiqueta elevada y centrada (Sección 3)
+        band.targetNormU = 0.5;
         band.targetLateral = 0;
 
         band.setSelected(true);
@@ -8325,6 +8531,9 @@ function initInteractiveScene() {
     SCENE_REGISTRY.models["buenos-aires"] = buenosAiresModel;
     SCENE_REGISTRY.models["valparaiso"] = valparaisoModel;
     SCENE_REGISTRY.activeModelKey = "buenos-aires";
+    if (switchLabel) {
+        switchLabel.textContent = buenosAiresModel.switchButtonText;
+    }
 
     // Precompilar shaders de ambos modelos para garantizar cambio instantáneo sin tirones
     valparaisoModel.rootGroup.visible = true;
@@ -8395,12 +8604,12 @@ function initInteractiveScene() {
                 // Callback ejecutado cuando el mapa está 100% fuera del campo de visión (en ángulo contrapicado)
                 () => {
                     outgoingModel.rootGroup.visible = false;
-                    outgoingModel.bands.forEach((b) => b.resetToRest());
+                    outgoingModel.bands.forEach((b) => b.resetToRest(true));
 
                     // Asegurar que las bandas, etiquetas y filtros del nuevo modelo estén 100% listos antes del descenso
                     filterController.applyFiltersToAllModels();
                     incomingModel.bands.forEach((b) => {
-                        b.resetToRest();
+                        b.resetToRest(true);
                         if (b.label) b.label.updateTransform(camera, 0);
                     });
                     if (fontsReadyResolved) {
