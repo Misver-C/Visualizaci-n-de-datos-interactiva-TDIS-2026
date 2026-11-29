@@ -21,7 +21,7 @@ const SCENE_CONFIG = {
         recuadroDarkColor: 0x0b0d0f,
         recuadroMidColor: 0x202320,
         infinitePlane: {
-            expansionMultiplier: 2.15,
+            expansionMultiplier: 2.65,
             majorGridStep: 10.0,
             minorGridSubdivisions: 4,
             surfaceColor: 0x151715,
@@ -29,12 +29,12 @@ const SCENE_CONFIG = {
             majorLineColor: 0x565d68,
             minorLineColor: 0x33373e,
             axisLineColor: 0x68707e,
-            coreOpacity: 0.96,
-            majorLineOpacity: 0.36,
-            minorLineOpacity: 0.17,
-            fadeStartFactor: 0.66,
-            surfaceFadeEndFactor: 1.30,
-            fadeEndFactor: 1.50
+            coreOpacity: 0.98,
+            majorLineOpacity: 0.0,
+            minorLineOpacity: 0.0,
+            fadeStartFactor: 0.94,
+            surfaceFadeEndFactor: 1.68,
+            fadeEndFactor: 1.74
         }
     },
     background: {
@@ -239,11 +239,11 @@ const SCENE_CONFIG = {
         }
     },
     bandLabelDefaults: {
-        initialHeight: 0.44,
-        hoverHeight: 1.30,
-        separation: 0.22,
-        textSize: 1.16,
-        hoverScale: 1.22,
+        initialHeight: 0.48,
+        hoverHeight: 1.45,
+        separation: 0.26,
+        textSize: 1.34,
+        hoverScale: 1.40,
         orientationInDuration: 0.22,
         orientationOutDuration: 0.82,
         maxBloomIntensity: 0.40,
@@ -707,7 +707,7 @@ const VALPARAISO_RAW_RECORDS = [
         green: 6,
         yellow: 4,
         red: 0,
-        customGeom: { x: -19.95, z: -15.0, length: 7.3, width: 2.1, labelOffsetX: -1.1 }
+        customGeom: { x: -19.95, z: -15.0, length: 7.3, width: 2.1, labelOffsetX: -1.45 }
     },
     {
         id: "valpo-banda-prat-sotomayor-serrano",
@@ -727,7 +727,7 @@ const VALPARAISO_RAW_RECORDS = [
         green: 9,
         yellow: 5,
         red: 0,
-        customGeom: { x: 8.05, z: -15.0, length: 31.1, width: 2.1, labelOffsetX: -9.5 }
+        customGeom: { x: 8.05, z: -15.0, length: 31.1, width: 2.1, labelOffsetX: -10.9 }
     },
     {
         id: "valpo-banda-cochrane",
@@ -737,7 +737,7 @@ const VALPARAISO_RAW_RECORDS = [
         green: 1,
         yellow: 7,
         red: 20,
-        customGeom: { x: 0.0, z: -5.0, length: 47.2, width: 2.1, labelOffsetX: -1.5 }
+        customGeom: { x: 0.0, z: -5.0, length: 47.2, width: 2.1, labelOffsetX: -2.85 }
     },
     {
         id: "valpo-banda-blanco",
@@ -747,7 +747,7 @@ const VALPARAISO_RAW_RECORDS = [
         green: 1,
         yellow: 7,
         red: 15,
-        customGeom: { x: 0.0, z: 5.0, length: 47.2, width: 2.1, labelOffsetX: -2.2 }
+        customGeom: { x: 0.0, z: 5.0, length: 47.2, width: 2.1, labelOffsetX: -2.85 }
     },
     {
         id: "valpo-banda-errazuriz",
@@ -757,7 +757,7 @@ const VALPARAISO_RAW_RECORDS = [
         green: 11,
         yellow: 8,
         red: 2,
-        customGeom: { x: 0.0, z: 15.0, length: 47.2, width: 2.1, labelOffsetX: -1.5 }
+        customGeom: { x: 0.0, z: 15.0, length: 47.2, width: 2.1, labelOffsetX: -2.85 }
     },
 
     // Bandas Verticales (6 calles/pasajes verticales + referencia Echaurren / San Martín en el borde derecho)
@@ -789,7 +789,7 @@ const VALPARAISO_RAW_RECORDS = [
         green: 0,
         yellow: 0,
         red: 2,
-        customGeom: { x: 1.8, z: 0.0, length: 30.0, width: 1.35, labelOffsetZ: 5.0, textSizeScale: 0.78 }
+        customGeom: { x: 1.8, z: 0.0, length: 30.0, width: 1.35, labelOffsetZ: 10.0, textSizeScale: 0.78 }
     },
     {
         id: "valpo-banda-almte-goni",
@@ -810,7 +810,7 @@ const VALPARAISO_RAW_RECORDS = [
         yellow: 2,
         red: 1,
         // En el mapa de referencia, Almte. Pérez va desde Serrano (z=-15) hasta Blanco (z=+5)
-        customGeom: { x: 12.1, z: -5.0, length: 20.0, width: 1.35, labelOffsetZ: 0.0, textSizeScale: 0.78 }
+        customGeom: { x: 12.1, z: -5.0, length: 20.0, width: 1.35, labelOffsetZ: -5.0, textSizeScale: 0.78 }
     },
     {
         id: "valpo-banda-clave",
@@ -2380,31 +2380,27 @@ function computeProportionalChromaticMix(counts) {
 }
 
 /**
- * Ordena dinámicamente los grupos de colores con respuestas (> 0) de mayor a menor cantidad.
- * En caso de empate utiliza un criterio determinista consistente (verde -> amarillo -> rojo).
+ * Devuelve los grupos de colores activos (> 0 menciones) en orden vertical fijo de arriba hacia abajo:
+ * 1. Verde (posición superior, debajo de la banda principal)
+ * 2. Amarillo (posición intermedia)
+ * 3. Rojo (posición inferior, más cercana a la superficie)
+ * Si una categoría tiene 0 menciones, se omite sin generar bandas secundarias para ese color.
  */
 function orderSecondaryColorGroups(counts) {
-    const entries = [
+    return [
         { key: "green", label: "Verde", count: Math.max(0, Number(counts.green) || 0) },
         { key: "yellow", label: "Amarillo", count: Math.max(0, Number(counts.yellow) || 0) },
         { key: "red", label: "Rojo", count: Math.max(0, Number(counts.red) || 0) }
     ].filter((item) => item.count > 0);
-
-    entries.sort((a, b) => {
-        if (b.count !== a.count) {
-            return b.count - a.count;
-        }
-        return (COLOR_TIE_PRIORITY[a.key] || 99) - (COLOR_TIE_PRIORITY[b.key] || 99);
-    });
-
-    return entries;
 }
 
 /**
- * Calcula la distribución de hasta 9 bandas secundarias (Secciones 2, 3, 4 y 8).
+ * Calcula la distribución de hasta 9 bandas secundarias manteniendo el orden vertical fijo
+ * de arriba hacia abajo: 1. Verde -> 2. Amarillo -> 3. Rojo (Sección 6).
  * - Si total <= 9: representación exacta 1 a 1 (cada respuesta genera 1 banda secundaria).
  * - Si total > 9: distribuye exactamente 9 bandas de forma proporcional (Método de Restos Mayores
- *   con garantía de mínimo 1 banda para cada color presente con respuestas > 0 y preservación de orden).
+ *   con garantía de mínimo 1 banda para cada color presente con respuestas > 0), conservando
+ *   siempre el orden vertical fijo Verde -> Amarillo -> Rojo.
  * - Nunca asigna bandas a colores con 0 respuestas ni altera el total real de la calle.
  */
 function distributeSecondaryBands(counts, maxBands = SCENE_CONFIG.bandDefaults.maxSecondaryBands) {
@@ -2425,7 +2421,7 @@ function distributeSecondaryBands(counts, maxBands = SCENE_CONFIG.bandDefaults.m
     const isApproximated = realTotal > maxBands;
 
     if (!isApproximated) {
-        // Representación 1:1 exacta cuando el total es <= 9
+        // Representación 1:1 exacta cuando el total es <= 9, en orden fijo Verde -> Amarillo -> Rojo
         allocatedGroups = orderedGroups.map((g, idx) => ({
             ...g,
             rank: idx,
@@ -2453,11 +2449,12 @@ function distributeSecondaryBands(counts, maxBands = SCENE_CONFIG.bandDefaults.m
         while (currentSum < maxBands) {
             const remaining = maxBands - currentSum;
 
-            // Si hay un empate exacto en conteo entre dos grupos y solo queda 1 banda,
-            // priorizar un grupo no empatado para no romper la igualdad visual del empate
             let candidateOrder = [...quotas].sort((a, b) => {
                 if (Math.abs(b.remainder - a.remainder) > 1e-6) {
                     return b.remainder - a.remainder;
+                }
+                if (b.count !== a.count) {
+                    return b.count - a.count;
                 }
                 return a.rank - b.rank;
             });
@@ -2497,12 +2494,14 @@ function distributeSecondaryBands(counts, maxBands = SCENE_CONFIG.bandDefaults.m
             currentSum -= 1;
         }
 
-        // Garantizar monotonía respecto al orden de mayor a menor cantidad real
-        for (let i = 0; i < quotas.length - 1; i++) {
-            if (quotas[i].count > quotas[i + 1].count && quotas[i].allocatedBands < quotas[i + 1].allocatedBands) {
-                const temp = quotas[i].allocatedBands;
-                quotas[i].allocatedBands = quotas[i + 1].allocatedBands;
-                quotas[i + 1].allocatedBands = temp;
+        // Garantizar coherencia proporcional entre cualquier par de grupos sin alterar su orden fijo (Verde -> Amarillo -> Rojo)
+        for (let i = 0; i < quotas.length; i++) {
+            for (let j = 0; j < quotas.length; j++) {
+                if (quotas[i].count > quotas[j].count && quotas[i].allocatedBands < quotas[j].allocatedBands) {
+                    const temp = quotas[i].allocatedBands;
+                    quotas[i].allocatedBands = quotas[j].allocatedBands;
+                    quotas[j].allocatedBands = temp;
+                }
             }
         }
 
@@ -3063,6 +3062,7 @@ class BandLabel3D {
         });
         this.bloomMesh = new THREE.Mesh(bloomGeo, this.bloomMat);
         this.bloomMesh.position.set(0, 0, -0.04);
+        this.bloomMesh.raycast = () => {};
         this.group.add(this.bloomMesh);
 
         const outlineGeo = new THREE.PlaneGeometry(planeW, planeH);
@@ -3076,6 +3076,7 @@ class BandLabel3D {
         });
         this.outlineMesh = new THREE.Mesh(outlineGeo, this.outlineMat);
         this.outlineMesh.position.set(0, 0, -0.012);
+        this.outlineMesh.raycast = () => {};
         this.group.add(this.outlineMesh);
 
         const textGeo = new THREE.PlaneGeometry(planeW, planeH);
@@ -3088,6 +3089,7 @@ class BandLabel3D {
             side: THREE.DoubleSide
         });
         this.textMesh = new THREE.Mesh(textGeo, this.textMat);
+        this.textMesh.raycast = () => {};
         this.group.add(this.textMesh);
 
         const initEuler = new THREE.Euler(
@@ -4796,7 +4798,7 @@ class PixelatedSerpentineBackground3D {
                     return mix(rawTri, smoothTurn, 0.20);
                 }
 
-                // Evalúa una banda serpenteante horizontal (izquierda <-> derecha) con ancho ~1/12 del ancho de pantalla
+                // Evalúa una banda rectilínea horizontal (izquierda <-> derecha) con ancho ~1/12 del ancho de pantalla
                 float evalHorizontalSnake(
                     vec2 cellUV,
                     float aspect,
@@ -4817,24 +4819,17 @@ class PixelatedSerpentineBackground3D {
                     float normAlong = dx / max(0.05, bodyLen * 0.5);
                     if (abs(normAlong) > 1.05) return 0.0;
 
-                    float bodyEnvelope = smoothstep(1.05, 0.25, abs(normAlong));
-                    // El grosor se afina suavemente en la cabeza y la cola de la serpiente
-                    float localHalfWidth = halfW * (0.42 + 0.58 * sqrt(max(0.0, 1.0 - normAlong * normAlong * 0.82)));
-
-                    // Trayectoria sinuosa compuesta en coordenadas normalizadas por el ancho de pantalla
-                    float sinPath =
-                        waveAmp * sin(cellUV.x * waveFreq + uTime * waveSpeed + phaseOffset * 6.2831) +
-                        (waveAmp * 0.45) * cos(cellUV.x * (waveFreq * 1.65) - uTime * (waveSpeed * 0.72) + phaseOffset * 3.1415);
-
-                    float centerY = laneY + sinPath;
+                    float bodyEnvelope = smoothstep(1.05, 0.22, abs(normAlong));
+                    // Trayectoria completamente rectilínea sobre el eje horizontal (sin oscilaciones ni zigzagueo)
+                    float centerY = laneY;
                     // Convertir distancia vertical a unidades de ancho de pantalla (1/12 de W)
                     float dyInWidthUnits = abs(cellUV.y - centerY) / max(0.35, aspect);
 
-                    float crossProfile = 1.0 - smoothstep(localHalfWidth * 0.28, localHalfWidth, dyInWidthUnits);
+                    float crossProfile = 1.0 - smoothstep(halfW * 0.28, halfW, dyInWidthUnits);
                     return crossProfile * bodyEnvelope;
                 }
 
-                // Evalúa una banda serpenteante vertical (arriba <-> abajo) con ancho ~1/12 del ancho de pantalla
+                // Evalúa una banda rectilínea vertical (arriba <-> abajo) con ancho ~1/12 del ancho de pantalla
                 float evalVerticalSnake(
                     vec2 cellUV,
                     float crossingDuration,
@@ -4854,17 +4849,12 @@ class PixelatedSerpentineBackground3D {
                     float normAlong = dy / max(0.05, bodyLen * 0.5);
                     if (abs(normAlong) > 1.05) return 0.0;
 
-                    float bodyEnvelope = smoothstep(1.05, 0.25, abs(normAlong));
-                    float localHalfWidth = halfW * (0.42 + 0.58 * sqrt(max(0.0, 1.0 - normAlong * normAlong * 0.82)));
-
-                    float sinPath =
-                        waveAmp * sin(cellUV.y * waveFreq - uTime * waveSpeed + phaseOffset * 6.2831) +
-                        (waveAmp * 0.45) * cos(cellUV.y * (waveFreq * 1.58) + uTime * (waveSpeed * 0.68) + phaseOffset * 4.12);
-
-                    float centerX = laneX + sinPath;
+                    float bodyEnvelope = smoothstep(1.05, 0.22, abs(normAlong));
+                    // Trayectoria completamente rectilínea sobre el eje vertical (sin oscilaciones ni zigzagueo)
+                    float centerX = laneX;
                     float dxInWidthUnits = abs(cellUV.x - centerX);
 
-                    float crossProfile = 1.0 - smoothstep(localHalfWidth * 0.28, localHalfWidth, dxInWidthUnits);
+                    float crossProfile = 1.0 - smoothstep(halfW * 0.28, halfW, dxInWidthUnits);
                     return crossProfile * bodyEnvelope;
                 }
 
@@ -5114,32 +5104,19 @@ function createInfiniteReferenceSurface(options = {}) {
                     discard;
                 }
 
-                // La superficie sólida desaparece a corta distancia del modelo, dejando ver el fondo pixelizado
+                // La superficie sólida rodea al modelo con un margen equilibrado y se funde suavemente con el fondo pixelizado
                 float surfaceFillFade = 1.0 - smoothstep(uFadeStart, uSurfaceFadeEnd, modelDist);
-                surfaceFillFade = pow(max(0.0, surfaceFillFade), 1.30);
+                surfaceFillFade = pow(max(0.0, surfaceFillFade), 1.35);
 
-                // La cuadrícula cercana se atenúa progresivamente junto con la superficie
-                float minorGridFade = (1.0 - smoothstep(uFadeStart * 0.92, uSurfaceFadeEnd * 0.96, modelDist)) * outerHorizonMask;
-                float majorGridFade = (1.0 - smoothstep(uFadeStart, uFadeEnd, modelDist)) * outerHorizonMask;
-
-                float minorLine = computeGridLineFactor(xz, uMinorStep, 1.15) * uMinorLineOpacity * minorGridFade;
-                float majorLine = computeGridLineFactor(xz, uMajorStep, 1.35) * uMajorLineOpacity * majorGridFade;
-                float axisLine = computeAxisLineFactor(xz, 1.40) * (uMajorLineOpacity * 1.10) * majorGridFade;
-
-                float baseAlpha = uCoreOpacity * surfaceFillFade;
-                float lineAlpha = max(minorLine, max(majorLine, axisLine));
-                float finalAlpha = clamp(baseAlpha + lineAlpha * (1.0 - baseAlpha * 0.35), 0.0, 0.97) * outerHorizonMask;
+                // Superficie completamente limpia de líneas grises de cuadrícula de fondo para no interferir
+                // con los cuadros del mapa ni con los cruces de cebra en ningún ángulo de cámara (Sección 2)
+                float finalAlpha = clamp(uCoreOpacity * surfaceFillFade, 0.0, 0.98) * outerHorizonMask;
 
                 if (finalAlpha <= 0.002) {
                     discard;
                 }
 
-                vec3 color = uSurfaceColor;
-                color = mix(color, uMinorLineColor, clamp(minorLine * 1.8, 0.0, 1.0));
-                color = mix(color, uMajorLineColor, clamp(majorLine * 2.1, 0.0, 1.0));
-                color = mix(color, uAxisLineColor, clamp(axisLine * 2.0, 0.0, 1.0));
-
-                gl_FragColor = vec4(color, finalAlpha);
+                gl_FragColor = vec4(uSurfaceColor, finalAlpha);
             }
         `,
         transparent: true,
@@ -5158,6 +5135,1326 @@ function createInfiniteReferenceSurface(options = {}) {
     mesh.raycast = () => {};
 
     return mesh;
+}
+
+// ==========================================================
+// 8.5. SISTEMA PROCEDURAL DE MODELOS 3D LOW-POLY RETRO (ESTÉTICA PS1 TRANSLÚCIDA)
+//      Y SISTEMA DE POSICIONAMIENTO ESPACIAL POR GEOMETRÍA DE CUADRA
+// ==========================================================
+
+const PS1_LOW_POLY_PALETTE = {
+    bodySurface: 0x9cb8d4,
+    garmentSurface: 0x82a0be,
+    accentSurface: 0xbad4ec,
+    pedestalSurface: 0x6c8298,
+    structureSurface: 0x8aa4be,
+    darkFrameSurface: 0x52667a,
+    glassSurface: 0xc8e2f8,
+    waterSurface: 0x74b2dc,
+    edgePrimary: 0xd8ecff,
+    edgeSecondary: 0x9ab8d6,
+    edgePedestal: 0x8ea6be,
+    edgeAccent: 0xeaf4ff
+};
+
+/**
+ * Deshabilita recursivamente el raycasting en todos los nodos de un modelo decorativo
+ * para garantizar que nunca interfiera con el hover, hitboxes ni selección de bandas.
+ */
+function disableDecorativeRaycast(rootObject) {
+    if (!rootObject) return;
+    rootObject.userData.isDecorativeLowPoly = true;
+    rootObject.traverse((node) => {
+        node.userData.isDecorativeLowPoly = true;
+        node.raycast = () => {};
+    });
+}
+
+/**
+ * Crea una pieza low-poly estilo PS1 compuesta por:
+ * 1) Malla superficial translúcida sin texturas (THREE.Mesh + THREE.MeshBasicMaterial con polygonOffset)
+ * 2) Estructura de aristas poligonales reales (THREE.LineSegments + THREE.EdgesGeometry)
+ */
+function createPS1LowPolyPart(geometry, options = {}) {
+    const partGroup = new THREE.Group();
+    if (options.name) {
+        partGroup.name = options.name;
+    }
+
+    const fillColor = options.fillColor !== undefined ? options.fillColor : PS1_LOW_POLY_PALETTE.bodySurface;
+    const fillOpacity = options.fillOpacity !== undefined ? options.fillOpacity : 0.36;
+    const edgeColor = options.edgeColor !== undefined ? options.edgeColor : PS1_LOW_POLY_PALETTE.edgePrimary;
+    const edgeOpacity = options.edgeOpacity !== undefined ? options.edgeOpacity : 0.84;
+    const thresholdAngle = options.thresholdAngle !== undefined ? options.thresholdAngle : 16;
+
+    const surfaceMat = new THREE.MeshBasicMaterial({
+        color: fillColor,
+        transparent: true,
+        opacity: fillOpacity,
+        side: THREE.DoubleSide,
+        depthTest: true,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: 1,
+        polygonOffsetUnits: 1
+    });
+
+    const surfaceMesh = new THREE.Mesh(geometry, surfaceMat);
+    surfaceMesh.name = options.name ? `${options.name}-surface` : "ps1-lowpoly-surface";
+    surfaceMesh.raycast = () => {};
+    surfaceMesh.renderOrder = options.renderOrder !== undefined ? options.renderOrder : 2;
+    partGroup.add(surfaceMesh);
+
+    if (options.showEdges !== false) {
+        const edgesGeo = new THREE.EdgesGeometry(geometry, thresholdAngle);
+        const edgesMat = new THREE.LineBasicMaterial({
+            color: edgeColor,
+            transparent: true,
+            opacity: edgeOpacity,
+            depthTest: true,
+            depthWrite: false
+        });
+        const edgesLine = new THREE.LineSegments(edgesGeo, edgesMat);
+        edgesLine.name = options.name ? `${options.name}-edges` : "ps1-lowpoly-edges";
+        edgesLine.raycast = () => {};
+        edgesLine.renderOrder = (options.renderOrder !== undefined ? options.renderOrder : 2) + 1;
+        partGroup.add(edgesLine);
+    }
+
+    partGroup.userData.isDecorativeLowPoly = true;
+    return partGroup;
+}
+
+/**
+ * Construye una geometría BufferGeometry personalizada conectando una secuencia de anillos
+ * poligonales 3D (cada anillo es un array de N vértices [x, y, z]).
+ */
+function createLoftedRingsGeometry(rings, options = {}) {
+    const numRings = rings.length;
+    if (numRings < 2) {
+        return new THREE.BufferGeometry();
+    }
+    const ringSize = rings[0].length;
+    const closeStart = options.closeStart !== false;
+    const closeEnd = options.closeEnd !== false;
+
+    const positions = [];
+    const indices = [];
+
+    for (let r = 0; r < numRings; r++) {
+        const ring = rings[r];
+        for (let s = 0; s < ringSize; s++) {
+            const v = ring[s];
+            positions.push(v[0], v[1], v[2]);
+        }
+    }
+
+    for (let r = 0; r < numRings - 1; r++) {
+        const rowA = r * ringSize;
+        const rowB = (r + 1) * ringSize;
+        for (let s = 0; s < ringSize; s++) {
+            const nextS = (s + 1) % ringSize;
+            const a0 = rowA + s;
+            const a1 = rowA + nextS;
+            const b0 = rowB + s;
+            const b1 = rowB + nextS;
+
+            indices.push(a0, b0, a1);
+            indices.push(a1, b0, b1);
+        }
+    }
+
+    if (closeStart) {
+        let cx = 0, cy = 0, cz = 0;
+        for (let s = 0; s < ringSize; s++) {
+            cx += rings[0][s][0];
+            cy += rings[0][s][1];
+            cz += rings[0][s][2];
+        }
+        const centerIdx = positions.length / 3;
+        positions.push(cx / ringSize, cy / ringSize, cz / ringSize);
+        for (let s = 0; s < ringSize; s++) {
+            const nextS = (s + 1) % ringSize;
+            indices.push(centerIdx, nextS, s);
+        }
+    }
+
+    if (closeEnd) {
+        let cx = 0, cy = 0, cz = 0;
+        const lastRing = rings[numRings - 1];
+        const lastRow = (numRings - 1) * ringSize;
+        for (let s = 0; s < ringSize; s++) {
+            cx += lastRing[s][0];
+            cy += lastRing[s][1];
+            cz += lastRing[s][2];
+        }
+        const centerIdx = positions.length / 3;
+        positions.push(cx / ringSize, cy / ringSize, cz / ringSize);
+        for (let s = 0; s < ringSize; s++) {
+            const nextS = (s + 1) % ringSize;
+            indices.push(centerIdx, lastRow + s, lastRow + nextS);
+        }
+    }
+
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    return geometry;
+}
+
+/**
+ * Construye un miembro anatómico o volumen articulado continuo (pierna, brazo, torso, cuello/cabeza)
+ * a partir de estaciones 3D [{ pos: [x,y,z], rx, rz, twist, flattenBack, flare }] orientadas a lo largo de la curva.
+ */
+function createArticulatedLimbGeometry(stations, sides = 6, options = {}) {
+    if (!stations || stations.length < 2) {
+        return new THREE.BufferGeometry();
+    }
+
+    const rings = [];
+    let prevRight = new THREE.Vector3(1, 0, 0);
+
+    for (let i = 0; i < stations.length; i++) {
+        const st = stations[i];
+        const currPos = new THREE.Vector3(st.pos[0], st.pos[1], st.pos[2]);
+
+        let tangent = new THREE.Vector3();
+        if (i === 0) {
+            const nextPos = new THREE.Vector3(...stations[i + 1].pos);
+            tangent.subVectors(nextPos, currPos);
+        } else if (i === stations.length - 1) {
+            const prevPos = new THREE.Vector3(...stations[i - 1].pos);
+            tangent.subVectors(currPos, prevPos);
+        } else {
+            const prevPos = new THREE.Vector3(...stations[i - 1].pos);
+            const nextPos = new THREE.Vector3(...stations[i + 1].pos);
+            tangent.subVectors(nextPos, prevPos);
+        }
+
+        if (tangent.lengthSq() < 1e-6) {
+            tangent.set(0, 1, 0);
+        } else {
+            tangent.normalize();
+        }
+
+        // Transporte paralelo estable para evitar torsiones bruscas en codos, rodillas o hombros
+        let right = prevRight.clone().addScaledVector(tangent, -prevRight.dot(tangent));
+        if (right.lengthSq() < 1e-5) {
+            const fallback = Math.abs(tangent.z) < 0.9 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0);
+            right.crossVectors(tangent, fallback);
+        }
+        right.normalize();
+        prevRight.copy(right);
+
+        const forward = new THREE.Vector3().crossVectors(right, tangent).normalize();
+
+        const rx = st.rx !== undefined ? st.rx : (st.r || 0.12);
+        const rz = st.rz !== undefined ? st.rz : (st.r || 0.12);
+        const twist = st.twist || 0;
+        const offX = st.offsetX || 0;
+        const offZ = st.offsetZ || 0;
+
+        const ring = [];
+        for (let s = 0; s < sides; s++) {
+            const angle = (s / sides) * Math.PI * 2 + twist;
+            let lx = Math.cos(angle) * rx + offX;
+            let lz = Math.sin(angle) * rz + offZ;
+
+            if (st.flattenBack && lz < 0) {
+                lz *= st.flattenBack;
+            }
+            if (st.frontPinch && lz > 0) {
+                lx *= (1.0 - st.frontPinch * (lz / Math.max(0.001, rz)));
+            }
+
+            const vx = currPos.x + right.x * lx + forward.x * lz;
+            const vy = currPos.y + right.y * lx + forward.y * lz;
+            const vz = currPos.z + right.z * lx + forward.z * lz;
+            ring.push([vx, vy, vz]);
+        }
+        rings.push(ring);
+    }
+
+    return createLoftedRingsGeometry(rings, options);
+}
+
+/**
+ * Construye una geometría de revolución poligonal de baja densidad a partir de un perfil 2D [[r, y], ...].
+ */
+function createPolygonalLatheGeometry(profile2D, segments = 10, options = {}) {
+    const rings = [];
+    const twistStep = options.alternateTwist ? (Math.PI / segments) * 0.15 : 0;
+
+    for (let i = 0; i < profile2D.length; i++) {
+        const r = Math.max(0.001, profile2D[i][0]);
+        const y = profile2D[i][1];
+        const ring = [];
+        const twist = (i % 2 === 1) ? twistStep : 0;
+
+        for (let s = 0; s < segments; s++) {
+            const angle = (s / segments) * Math.PI * 2 + twist;
+            ring.push([Math.cos(angle) * r, y, Math.sin(angle) * r]);
+        }
+        rings.push(ring);
+    }
+
+    return createLoftedRingsGeometry(rings, {
+        closeStart: options.closeStart !== undefined ? options.closeStart : true,
+        closeEnd: options.closeEnd !== undefined ? options.closeEnd : true
+    });
+}
+
+/**
+ * Construye una geometría BufferGeometry personalizada a partir de vértices e índices explícitos.
+ */
+function createCustomTriangulatedGeometry(positionsFlat, indicesFlat) {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(positionsFlat, 3));
+    if (indicesFlat && indicesFlat.length > 0) {
+        geometry.setIndex(indicesFlat);
+    }
+    geometry.computeVertexNormals();
+    return geometry;
+}
+
+/**
+ * Construye un pedestal poligonal escalonado con molduras biseladas (reutilizable para estatuas).
+ */
+function createLowPolyPedestal(options = {}) {
+    const group = new THREE.Group();
+    group.name = options.name || "low-poly-pedestal";
+
+    const sides = options.sides || 8;
+    const widthScale = options.widthScale || 1.0;
+    const depthScale = options.depthScale || 1.0;
+    const height = options.height || 0.78;
+    const baseRadius = options.baseRadius || 0.92;
+    const rotOffset = sides === 8 ? (Math.PI / 8) : 0;
+
+    // Perfil arquitectónico escalonado: zócalo -> bisel -> fuste -> cornisa -> plataforma superior
+    const profile = [
+        [baseRadius * 1.04, 0.00],
+        [baseRadius * 1.04, height * 0.16],
+        [baseRadius * 0.88, height * 0.28],
+        [baseRadius * 0.76, height * 0.32],
+        [baseRadius * 0.74, height * 0.76],
+        [baseRadius * 0.86, height * 0.86],
+        [baseRadius * 0.86, height * 0.95],
+        [baseRadius * 0.78, height * 1.00]
+    ];
+
+    const rings = profile.map(([r, y]) => {
+        const ring = [];
+        for (let s = 0; s < sides; s++) {
+            const a = (s / sides) * Math.PI * 2 + rotOffset;
+            ring.push([Math.cos(a) * r * widthScale, y, Math.sin(a) * r * depthScale]);
+        }
+        return ring;
+    });
+
+    const pedestalGeo = createLoftedRingsGeometry(rings, { closeStart: true, closeEnd: true });
+    const pedestalPart = createPS1LowPolyPart(pedestalGeo, {
+        name: "pedestal-main",
+        fillColor: PS1_LOW_POLY_PALETTE.pedestalSurface,
+        fillOpacity: 0.42,
+        edgeColor: PS1_LOW_POLY_PALETTE.edgePedestal,
+        edgeOpacity: 0.88,
+        thresholdAngle: 14
+    });
+
+    group.add(pedestalPart);
+    group.userData.topY = height;
+    disableDecorativeRaycast(group);
+    return group;
+}
+
+/**
+ * Construye una bandera poligonal tridimensional (asta + paño poligonal elevado con pliegues facetados,
+ * sin texturas ni simulación de tela realista).
+ */
+function createLowPolyFlag(options = {}) {
+    const flagGroup = new THREE.Group();
+    flagGroup.name = options.name || "low-poly-flag";
+
+    const poleLength = options.poleLength || 2.35;
+    const poleRadius = options.poleRadius || 0.032;
+
+    // Asta poligonal hexagonal con punta de lanza superior
+    const poleStations = [
+        { pos: [0, -0.55, 0], rx: poleRadius * 0.95, rz: poleRadius * 0.95 },
+        { pos: [0, poleLength - 0.16, 0], rx: poleRadius, rz: poleRadius },
+        { pos: [0, poleLength - 0.10, 0], rx: poleRadius * 1.65, rz: poleRadius * 1.65 },
+        { pos: [0, poleLength + 0.06, 0], rx: 0.005, rz: 0.005 }
+    ];
+    const poleGeo = createArticulatedLimbGeometry(poleStations, 6);
+    const polePart = createPS1LowPolyPart(poleGeo, {
+        name: "flag-pole",
+        fillColor: PS1_LOW_POLY_PALETTE.structureSurface,
+        fillOpacity: 0.46,
+        edgeColor: PS1_LOW_POLY_PALETTE.edgePrimary,
+        edgeOpacity: 0.90,
+        thresholdAngle: 18
+    });
+    flagGroup.add(polePart);
+
+    // Paño de la bandera: malla poligonal 3D con grosor y 4 columnas facetadas ligeramente elevadas (no horizontal)
+    const yBottom = poleLength * 0.40;
+    const yTop = poleLength - 0.14;
+    const halfThick = 0.022;
+
+    // Columnas a lo largo del paño: se eleva oblicuamente (+Y) con un pliegue poligonal limpio
+    const columns = [
+        { x: poleRadius * 0.9, dy: 0.00, z: 0.00 },
+        { x: 0.34,             dy: 0.14, z: 0.09 },
+        { x: 0.68,             dy: 0.24, z: -0.05 },
+        { x: 1.02,             dy: 0.36, z: 0.07 },
+        { x: 1.32,             dy: 0.44, z: 0.01 }
+    ];
+
+    const flagRings = columns.map((col, idx) => {
+        const heightScale = 1.0 - idx * 0.045;
+        const hSpan = (yTop - yBottom) * heightScale;
+        const y0 = yBottom + col.dy;
+        const y1 = y0 + hSpan;
+        const yMid = (y0 + y1) * 0.5;
+        const zFold = (idx % 2 === 1) ? 0.035 : -0.025;
+        return [
+            [col.x, y0,   col.z - halfThick],
+            [col.x, yMid, col.z + zFold - halfThick],
+            [col.x, y1,   col.z - halfThick],
+            [col.x, y1,   col.z + halfThick],
+            [col.x, yMid, col.z + zFold + halfThick],
+            [col.x, y0,   col.z + halfThick]
+        ];
+    });
+
+    const clothGeo = createLoftedRingsGeometry(flagRings, { closeStart: true, closeEnd: true });
+    const clothPart = createPS1LowPolyPart(clothGeo, {
+        name: "flag-cloth",
+        fillColor: PS1_LOW_POLY_PALETTE.accentSurface,
+        fillOpacity: 0.42,
+        edgeColor: PS1_LOW_POLY_PALETTE.edgeAccent,
+        edgeOpacity: 0.92,
+        thresholdAngle: 10
+    });
+    flagGroup.add(clothPart);
+
+    disableDecorativeRaycast(flagGroup);
+    return flagGroup;
+}
+
+/**
+ * Construye un sable poligonal (empuñadura, pomo, guarda curva y hoja facetada en diamante).
+ */
+function createLowPolySword(options = {}) {
+    const swordGroup = new THREE.Group();
+    swordGroup.name = options.name || "low-poly-sword";
+
+    // 1. Empuñadura y pomo
+    const hiltStations = [
+        { pos: [0, -0.22, -0.02], rx: 0.042, rz: 0.048 }, // Pomo
+        { pos: [0, -0.16, -0.01], rx: 0.026, rz: 0.034 },
+        { pos: [0, -0.08,  0.00], rx: 0.030, rz: 0.040 }, // Centro empuñadura
+        { pos: [0,  0.00,  0.00], rx: 0.028, rz: 0.036 }
+    ];
+    const hiltGeo = createArticulatedLimbGeometry(hiltStations, 6);
+    swordGroup.add(createPS1LowPolyPart(hiltGeo, {
+        name: "sword-hilt",
+        fillColor: PS1_LOW_POLY_PALETTE.darkFrameSurface,
+        fillOpacity: 0.48,
+        edgeColor: PS1_LOW_POLY_PALETTE.edgePrimary,
+        edgeOpacity: 0.90,
+        thresholdAngle: 15
+    }));
+
+    // 2. Guarda (cruceta y arco guardamonte poligonal)
+    const guardStations = [
+        { pos: [0, 0.01, -0.11], rx: 0.025, rz: 0.022 },
+        { pos: [0, 0.01,  0.02], rx: 0.052, rz: 0.035 },
+        { pos: [0, 0.00,  0.11], rx: 0.030, rz: 0.024 },
+        { pos: [0, -0.09, 0.12], rx: 0.022, rz: 0.020 },
+        { pos: [0, -0.17, 0.04], rx: 0.020, rz: 0.018 },
+        { pos: [0, -0.18, -0.01], rx: 0.022, rz: 0.020 }
+    ];
+    const guardGeo = createArticulatedLimbGeometry(guardStations, 6);
+    swordGroup.add(createPS1LowPolyPart(guardGeo, {
+        name: "sword-guard",
+        fillColor: PS1_LOW_POLY_PALETTE.structureSurface,
+        fillOpacity: 0.46,
+        edgeColor: PS1_LOW_POLY_PALETTE.edgeAccent,
+        edgeOpacity: 0.92,
+        thresholdAngle: 14
+    }));
+
+    // 3. Hoja de sección romboidal (diamante de 4 aristas) con ligera curvatura de sable hacia arriba
+    const bladeRings = [
+        { y: 0.02, z: 0.00,  w: 0.018, d: 0.056 },
+        { y: 0.34, z: 0.01,  w: 0.016, d: 0.050 },
+        { y: 0.68, z: 0.035, w: 0.013, d: 0.042 },
+        { y: 0.98, z: 0.075, w: 0.009, d: 0.030 },
+        { y: 1.16, z: 0.115, w: 0.002, d: 0.004 }
+    ].map((st) => [
+        [0,     st.y, st.z + st.d], // Filo delantero
+        [st.w,  st.y, st.z],        // Nervio lateral derecho
+        [0,     st.y, st.z - st.d], // Lomo trasero
+        [-st.w, st.y, st.z]         // Nervio lateral izquierdo
+    ]);
+
+    const bladeGeo = createLoftedRingsGeometry(bladeRings, { closeStart: true, closeEnd: true });
+    swordGroup.add(createPS1LowPolyPart(bladeGeo, {
+        name: "sword-blade",
+        fillColor: PS1_LOW_POLY_PALETTE.accentSurface,
+        fillOpacity: 0.46,
+        edgeColor: PS1_LOW_POLY_PALETTE.edgeAccent,
+        edgeOpacity: 0.95,
+        thresholdAngle: 8
+    }));
+
+    disableDecorativeRaycast(swordGroup);
+    return swordGroup;
+}
+
+/**
+ * 4.1. VALPARAÍSO — Estatua de una persona con bandera (mano izquierda) y sable en contrapicado (mano derecha)
+ * sobre pedestal poligonal, para la cuadra ubicada inmediatamente debajo de Plaza Sotomayor.
+ * La figura mira hacia el frente (+Z) con la cabeza ligeramente girada hacia su derecha (-X).
+ */
+function createLowPolyStatue(options = {}) {
+    const monumentGroup = new THREE.Group();
+    monumentGroup.name = options.name || "valparaiso-low-poly-statue";
+
+    // 1. Base / Pedestal poligonal
+    const pedestal = createLowPolyPedestal({
+        name: "statue-pedestal",
+        sides: 8,
+        baseRadius: 0.96,
+        height: 0.82
+    });
+    monumentGroup.add(pedestal);
+    const baseTopY = pedestal.userData.topY || 0.82;
+
+    const figureGroup = new THREE.Group();
+    figureGroup.name = "statue-human-figure";
+    figureGroup.position.set(0, baseTopY, 0);
+    monumentGroup.add(figureGroup);
+
+    // 2. Pierna derecha (x < 0: lado derecho anatómico de la figura mirando hacia +Z)
+    const rightLegStations = [
+        { pos: [-0.26, 0.00,  0.14], rx: 0.085, rz: 0.14, offsetZ: 0.04 }, // Calzado / pie derecho firme
+        { pos: [-0.24, 0.09,  0.04], rx: 0.075, rz: 0.085 },               // Tobillo
+        { pos: [-0.23, 0.34,  0.01], rx: 0.095, rz: 0.105 },               // Pantorrilla
+        { pos: [-0.21, 0.56,  0.03], rx: 0.088, rz: 0.095 },               // Rodilla
+        { pos: [-0.17, 0.86,  0.01], rx: 0.125, rz: 0.130 },               // Muslo
+        { pos: [-0.14, 1.04,  0.00], rx: 0.135, rz: 0.135 }                // Unión cadera
+    ];
+    figureGroup.add(createPS1LowPolyPart(createArticulatedLimbGeometry(rightLegStations, 6), {
+        name: "statue-right-leg",
+        fillColor: PS1_LOW_POLY_PALETTE.bodySurface,
+        fillOpacity: 0.38,
+        edgeColor: PS1_LOW_POLY_PALETTE.edgePrimary,
+        thresholdAngle: 14
+    }));
+
+    // 3. Pierna izquierda (x > 0: lado izquierdo anatómico, ligeramente adelantada para postura firme)
+    const leftLegStations = [
+        { pos: [0.25, 0.00,  0.22], rx: 0.085, rz: 0.14, offsetZ: 0.04 },  // Calzado / pie izquierdo
+        { pos: [0.23, 0.09,  0.12], rx: 0.075, rz: 0.085 },                // Tobillo
+        { pos: [0.22, 0.34,  0.08], rx: 0.095, rz: 0.105 },                // Pantorrilla
+        { pos: [0.20, 0.56,  0.07], rx: 0.088, rz: 0.095 },                // Rodilla
+        { pos: [0.16, 0.86,  0.03], rx: 0.125, rz: 0.130 },                // Muslo
+        { pos: [0.14, 1.04,  0.00], rx: 0.135, rz: 0.135 }                 // Unión cadera
+    ];
+    figureGroup.add(createPS1LowPolyPart(createArticulatedLimbGeometry(leftLegStations, 6), {
+        name: "statue-left-leg",
+        fillColor: PS1_LOW_POLY_PALETTE.bodySurface,
+        fillOpacity: 0.38,
+        edgeColor: PS1_LOW_POLY_PALETTE.edgePrimary,
+        thresholdAngle: 14
+    }));
+
+    // 4. Torso, faldón de levita, pecho, hombros y cuello en una sola malla poligonal continua de 8 lados
+    const torsoStations = [
+        { pos: [0.0, 0.86, -0.01], rx: 0.28, rz: 0.21, flattenBack: 0.88 }, // Faldón inferior de levita
+        { pos: [0.0, 1.05,  0.00], rx: 0.22, rz: 0.16, flattenBack: 0.85 }, // Cintura
+        { pos: [0.0, 1.28,  0.02], rx: 0.27, rz: 0.19, flattenBack: 0.85 }, // Costillas / abdomen
+        { pos: [0.0, 1.54,  0.04], rx: 0.36, rz: 0.22, flattenBack: 0.82 }, // Pecho y línea de hombros
+        { pos: [0.0, 1.66,  0.02], rx: 0.18, rz: 0.15 },                    // Base del cuello / cuello de casaca
+        { pos: [0.0, 1.77,  0.02], rx: 0.095, rz: 0.095 }                   // Cuello superior
+    ];
+    figureGroup.add(createPS1LowPolyPart(createArticulatedLimbGeometry(torsoStations, 8), {
+        name: "statue-torso",
+        fillColor: PS1_LOW_POLY_PALETTE.garmentSurface,
+        fillOpacity: 0.40,
+        edgeColor: PS1_LOW_POLY_PALETTE.edgePrimary,
+        thresholdAngle: 12
+    }));
+
+    // 5. Cabeza poligonal facetada mirando al frente y ligeramente hacia su derecha (rotación Y negativa)
+    const headStations = [
+        { pos: [0.0, 0.00, 0.00],  rx: 0.09, rz: 0.10 },                     // Base mandíbula
+        { pos: [0.0, 0.09, 0.03],  rx: 0.13, rz: 0.15, frontPinch: 0.30 },   // Mandíbula y mentón
+        { pos: [0.0, 0.20, 0.04],  rx: 0.145, rz: 0.17, frontPinch: 0.25 },  // Pómulos y caballete nasal
+        { pos: [0.0, 0.30, 0.02],  rx: 0.15, rz: 0.165 },                    // Frente y cejas
+        { pos: [0.0, 0.39, -0.01], rx: 0.11, rz: 0.13 }                      // Bóveda craneal
+    ];
+    const headGroup = new THREE.Group();
+    headGroup.name = "statue-head-group";
+    headGroup.position.set(0.0, 1.76, 0.02);
+    // Mirada firme hacia el frente (+Z) y ligeramente hacia la derecha de la estatua (-X)
+    headGroup.rotation.y = -0.28;
+    headGroup.rotation.x = -0.05;
+    headGroup.add(createPS1LowPolyPart(createArticulatedLimbGeometry(headStations, 7), {
+        name: "statue-head",
+        fillColor: PS1_LOW_POLY_PALETTE.bodySurface,
+        fillOpacity: 0.42,
+        edgeColor: PS1_LOW_POLY_PALETTE.edgeAccent,
+        thresholdAngle: 12
+    }));
+    figureGroup.add(headGroup);
+
+    // 6. Brazo izquierdo + Mano izquierda abrazando y levantando ligeramente la bandera
+    const leftHandGripPos = [0.27, 1.48, 0.28];
+    const leftArmStations = [
+        { pos: [0.32, 1.52,  0.03], rx: 0.115, rz: 0.115 }, // Hombro izquierdo
+        { pos: [0.43, 1.35,  0.14], rx: 0.090, rz: 0.092 }, // Codo izquierdo arqueado para abrazar el asta
+        { pos: [0.34, 1.43,  0.24], rx: 0.078, rz: 0.082 }, // Antebrazo izquierdo
+        { pos: leftHandGripPos,     rx: 0.092, rz: 0.098 }  // Mano izquierda cerrada sobre el asta
+    ];
+    figureGroup.add(createPS1LowPolyPart(createArticulatedLimbGeometry(leftArmStations, 6), {
+        name: "statue-left-arm",
+        fillColor: PS1_LOW_POLY_PALETTE.bodySurface,
+        fillOpacity: 0.40,
+        edgeColor: PS1_LOW_POLY_PALETTE.edgePrimary,
+        thresholdAngle: 14
+    }));
+
+    // Bandera conectada directamente a la mano izquierda y abrazada contra el hombro izquierdo
+    const flag = createLowPolyFlag({ poleLength: 2.30 });
+    flag.position.set(leftHandGripPos[0], leftHandGripPos[1] - 0.55, leftHandGripPos[2]);
+    // Inclinación controlada para que la bandera se eleve oblicuamente sin quedar horizontal
+    flag.rotation.z = -0.24;
+    flag.rotation.x = 0.14;
+    flag.rotation.y = -0.22;
+    figureGroup.add(flag);
+
+    // 7. Brazo derecho + Mano derecha sosteniendo el sable apuntando hacia arriba en ángulo contrapicado
+    const rightHandGripPos = [-0.46, 1.56, 0.28];
+    const rightArmStations = [
+        { pos: [-0.32, 1.52, 0.03], rx: 0.115, rz: 0.115 }, // Hombro derecho
+        { pos: [-0.45, 1.38, 0.14], rx: 0.090, rz: 0.092 }, // Codo derecho firme
+        { pos: [-0.46, 1.48, 0.23], rx: 0.078, rz: 0.082 }, // Antebrazo derecho ascendente
+        { pos: rightHandGripPos,    rx: 0.095, rz: 0.098 }  // Mano derecha empuñando el sable
+    ];
+    figureGroup.add(createPS1LowPolyPart(createArticulatedLimbGeometry(rightArmStations, 6), {
+        name: "statue-right-arm",
+        fillColor: PS1_LOW_POLY_PALETTE.bodySurface,
+        fillOpacity: 0.40,
+        edgeColor: PS1_LOW_POLY_PALETTE.edgePrimary,
+        thresholdAngle: 14
+    }));
+
+    // Sable conectado exactamente al punto de agarre de la mano derecha en ángulo ascendente contrapicado
+    const sword = createLowPolySword();
+    sword.position.set(rightHandGripPos[0], rightHandGripPos[1], rightHandGripPos[2]);
+    sword.rotation.x = 0.52;  // Inclinado hacia adelante y arriba (contrapicado)
+    sword.rotation.z = 0.22;  // Ligera apertura heroica hacia la derecha
+    figureGroup.add(sword);
+
+    disableDecorativeRaycast(monumentGroup);
+    return monumentGroup;
+}
+
+/**
+ * 4.2. VALPARAÍSO — Ascensor funicular low-poly (inspirado en la fotografía de referencia adjunta:
+ * rieles inclinados con durmientes, bastidor inferior triangular de acero con diagonales '/\' y ruedas,
+ * cabina con faldón de paneles exteriores, fachada frontal de puertas dobles con ventanales superiores,
+ * 3 ventanales laterales con montantes y techo abovedado arqueado con alero).
+ */
+function createLowPolyFunicular(options = {}) {
+    const funicularGroup = new THREE.Group();
+    funicularGroup.name = options.name || "valparaiso-low-poly-funicular";
+
+    // Pendiente de los rieles: más bajo en el frente (+Z, hacia calle Cochrane/plan) y más alto atrás (-Z, hacia el cerro/Serrano)
+    const zFront = 1.18;
+    const zBack = -1.18;
+    const yRailFront = 0.14;
+    const yRailBack = 0.92;
+    const yCabinFloor = 1.02;
+    const cabinHalfW = 0.86;
+    const cabinHalfD = 1.02;
+
+    const getRailYAtZ = (z) => {
+        const t = (zFront - z) / (zFront - zBack);
+        return THREE.MathUtils.lerp(yRailFront, yRailBack, t);
+    };
+
+    // 1. Sistema de apoyo y vía inclinada (zócalo + 2 rieles inclinados + durmientes transversales)
+    const plinthRings = [
+        [[-1.12, 0.00, zFront + 0.14], [1.12, 0.00, zFront + 0.14], [1.12, 0.00, zBack - 0.14], [-1.12, 0.00, zBack - 0.14]],
+        [[-1.04, 0.10, zFront + 0.08], [1.04, 0.10, zFront + 0.08], [1.04, yRailBack - 0.08, zBack - 0.08], [-1.04, yRailBack - 0.08, zBack - 0.08]]
+    ];
+    funicularGroup.add(createPS1LowPolyPart(createLoftedRingsGeometry(plinthRings), {
+        name: "funicular-ramp-plinth",
+        fillColor: PS1_LOW_POLY_PALETTE.pedestalSurface,
+        fillOpacity: 0.34,
+        edgeColor: PS1_LOW_POLY_PALETTE.edgePedestal,
+        thresholdAngle: 12
+    }));
+
+    // Dos vigas de riel inclinadas (izquierda y derecha) + guía de cable central
+    [-0.68, 0.0, 0.68].forEach((rx, idx) => {
+        const isCenterCable = idx === 1;
+        const hw = isCenterCable ? 0.04 : 0.075;
+        const hh = isCenterCable ? 0.04 : 0.09;
+        const railRings = [
+            [[rx - hw, yRailFront, zFront + 0.10], [rx + hw, yRailFront, zFront + 0.10], [rx + hw, yRailFront + hh, zFront + 0.10], [rx - hw, yRailFront + hh, zFront + 0.10]],
+            [[rx - hw, yRailBack,  zBack - 0.10],  [rx + hw, yRailBack,  zBack - 0.10],  [rx + hw, yRailBack + hh,  zBack - 0.10],  [rx - hw, yRailBack + hh,  zBack - 0.10]]
+        ];
+        funicularGroup.add(createPS1LowPolyPart(createLoftedRingsGeometry(railRings), {
+            name: isCenterCable ? "funicular-cable-guide" : `funicular-rail-${idx}`,
+            fillColor: PS1_LOW_POLY_PALETTE.darkFrameSurface,
+            fillOpacity: 0.48,
+            edgeColor: PS1_LOW_POLY_PALETTE.edgeSecondary,
+            thresholdAngle: 12
+        }));
+    });
+
+    // 2. Bastidor inferior triangular (cuña estructural bajo la cabina horizontal, fiel a la fotografía)
+    const zTrussFront = cabinHalfD * 0.94;
+    const zTrussBack = -cabinHalfD * 0.94;
+    const yTrussBottomFront = getRailYAtZ(zTrussFront) + 0.08;
+    const yTrussBottomBack = getRailYAtZ(zTrussBack) + 0.08;
+    const xTruss = cabinHalfW * 0.88;
+
+    // Volumen envolvente en cuña del chasis inferior
+    const wedgeRings = [
+        [[-xTruss, yTrussBottomFront, zTrussFront], [xTruss, yTrussBottomFront, zTrussFront], [xTruss, yCabinFloor, zTrussFront], [-xTruss, yCabinFloor, zTrussFront]],
+        [[-xTruss, yTrussBottomBack,  zTrussBack],  [xTruss, yTrussBottomBack,  zTrussBack],  [xTruss, yCabinFloor, zTrussBack],  [-xTruss, yCabinFloor, zTrussBack]]
+    ];
+    funicularGroup.add(createPS1LowPolyPart(createLoftedRingsGeometry(wedgeRings), {
+        name: "funicular-undercarriage-wedge",
+        fillColor: PS1_LOW_POLY_PALETTE.darkFrameSurface,
+        fillOpacity: 0.34,
+        edgeColor: PS1_LOW_POLY_PALETTE.edgePrimary,
+        thresholdAngle: 10
+    }));
+
+    // Puntales diagonales frontales '/\' y poste central característicos de la estructura negra en la fotografía
+    const addStrut = (pA, pB, radius, name) => {
+        const geo = createArticulatedLimbGeometry([
+            { pos: pA, rx: radius, rz: radius },
+            { pos: pB, rx: radius, rz: radius }
+        ], 4);
+        funicularGroup.add(createPS1LowPolyPart(geo, {
+            name,
+            fillColor: PS1_LOW_POLY_PALETTE.darkFrameSurface,
+            fillOpacity: 0.52,
+            edgeColor: PS1_LOW_POLY_PALETTE.edgeAccent,
+            thresholdAngle: 10
+        }));
+    };
+
+    // Diagonales frontales '/\' y travesaño horizontal del bastidor
+    addStrut([-xTruss * 0.92, yTrussBottomFront + 0.04, zTrussFront], [-0.05, yCabinFloor - 0.03, zTrussFront], 0.055, "truss-front-diag-left");
+    addStrut([ xTruss * 0.92, yTrussBottomFront + 0.04, zTrussFront], [ 0.05, yCabinFloor - 0.03, zTrussFront], 0.055, "truss-front-diag-right");
+    addStrut([ 0.0, yTrussBottomFront + 0.04, zTrussFront], [0.0, yCabinFloor - 0.03, zTrussFront], 0.050, "truss-front-center-post");
+    // Diagonales laterales del chasis
+    [-xTruss, xTruss].forEach((sx, sIdx) => {
+        const yMid = (yTrussBottomFront + yTrussBottomBack) * 0.5;
+        addStrut([sx, yTrussBottomFront + 0.05, zTrussFront], [sx, yCabinFloor - 0.03, 0.0], 0.048, `truss-side-diag-a-${sIdx}`);
+        addStrut([sx, yMid, 0.0], [sx, yCabinFloor - 0.03, zTrussBack], 0.048, `truss-side-diag-b-${sIdx}`);
+    });
+
+    // 4 Ruedas poligonales apoyadas sobre los rieles inclinados
+    [zTrussFront - 0.08, zTrussBack + 0.08].forEach((wz, zIdx) => {
+        const wy = getRailYAtZ(wz) + 0.09;
+        [-0.68, 0.68].forEach((wx, xIdx) => {
+            const wheelGeo = createArticulatedLimbGeometry([
+                { pos: [wx - 0.05, wy, wz], rx: 0.11, rz: 0.11 },
+                { pos: [wx + 0.05, wy, wz], rx: 0.11, rz: 0.11 }
+            ], 8);
+            funicularGroup.add(createPS1LowPolyPart(wheelGeo, {
+                name: `funicular-wheel-${zIdx}-${xIdx}`,
+                fillColor: PS1_LOW_POLY_PALETTE.darkFrameSurface,
+                fillOpacity: 0.55,
+                edgeColor: PS1_LOW_POLY_PALETTE.edgeAccent,
+                thresholdAngle: 15
+            }));
+        });
+    });
+
+    // 3. Cuerpo de la cabina: paneles exteriores inferiores (faldón blanco de la fotografía)
+    const yWaist = yCabinFloor + 0.54;
+    const yRoofBase = yCabinFloor + 1.30;
+
+    const lowerBodyRings = [
+        [[-cabinHalfW, yCabinFloor, -cabinHalfD], [cabinHalfW, yCabinFloor, -cabinHalfD], [cabinHalfW, yCabinFloor, cabinHalfD], [-cabinHalfW, yCabinFloor, cabinHalfD]],
+        [[-cabinHalfW, yWaist,      -cabinHalfD], [cabinHalfW, yWaist,      -cabinHalfD], [cabinHalfW, yWaist,      cabinHalfD], [-cabinHalfW, yWaist,      cabinHalfD]]
+    ];
+    funicularGroup.add(createPS1LowPolyPart(createLoftedRingsGeometry(lowerBodyRings), {
+        name: "funicular-cabin-lower-panels",
+        fillColor: PS1_LOW_POLY_PALETTE.bodySurface,
+        fillOpacity: 0.42,
+        edgeColor: PS1_LOW_POLY_PALETTE.edgePrimary,
+        thresholdAngle: 12
+    }));
+
+    // 4. Núcleo interior translúcido de ventanales (cristales retraídos respecto a los pilares y marcos exteriores)
+    const glassW = cabinHalfW - 0.055;
+    const glassD = cabinHalfD - 0.055;
+    const glassRings = [
+        [[-glassW, yWaist + 0.02, -glassD], [glassW, yWaist + 0.02, -glassD], [glassW, yWaist + 0.02, glassD], [-glassW, yWaist + 0.02, glassD]],
+        [[-glassW, yRoofBase - 0.02, -glassD], [glassW, yRoofBase - 0.02, -glassD], [glassW, yRoofBase - 0.02, glassD], [-glassW, yRoofBase - 0.02, glassD]]
+    ];
+    funicularGroup.add(createPS1LowPolyPart(createLoftedRingsGeometry(glassRings), {
+        name: "funicular-window-core",
+        fillColor: PS1_LOW_POLY_PALETTE.glassSurface,
+        fillOpacity: 0.24,
+        edgeColor: PS1_LOW_POLY_PALETTE.edgeSecondary,
+        edgeOpacity: 0.72,
+        thresholdAngle: 12
+    }));
+
+    // 5. Pilares estructurales, montantes de las 3 ventanas laterales y puertas dobles frontales (como en la foto)
+    // 4 pilares de esquina + 2 montantes intermedios por cada costado lateral (dividiendo el lateral en 3 ventanas)
+    const sideMullionZ = [-cabinHalfD + 0.05, -cabinHalfD * 0.33, cabinHalfD * 0.33, cabinHalfD - 0.05];
+    [-cabinHalfW, cabinHalfW].forEach((sideX, sIdx) => {
+        sideMullionZ.forEach((mz, mIdx) => {
+            addStrut([sideX, yWaist, mz], [sideX, yRoofBase, mz], 0.045, `cabin-side-pillar-${sIdx}-${mIdx}`);
+        });
+    });
+
+    // Fachada frontal y trasera: puertas dobles centrales (3 montantes centrales + paneles inferiores de puerta)
+    [cabinHalfD, -cabinHalfD].forEach((faceZ, fIdx) => {
+        [-cabinHalfW * 0.42, 0.0, cabinHalfW * 0.42].forEach((mx, mIdx) => {
+            const yStart = (mIdx === 1 || Math.abs(mx) < 0.5) ? yCabinFloor + 0.03 : yWaist;
+            addStrut([mx, yStart, faceZ], [mx, yRoofBase, faceZ], 0.042, `cabin-door-mullion-${fIdx}-${mIdx}`);
+        });
+    });
+
+    // 6. Techo arqueado (bóveda rebajada poligonal con alero perimetral, característica del Ascensor en la foto)
+    const roofOverhangW = cabinHalfW + 0.08;
+    const roofOverhangD = cabinHalfD + 0.08;
+    const makeArchProfile = (zCoord, extraY = 0) => [
+        [-roofOverhangW,        yRoofBase + extraY,        zCoord],
+        [-roofOverhangW * 0.62, yRoofBase + 0.14 + extraY, zCoord],
+        [-roofOverhangW * 0.22, yRoofBase + 0.22 + extraY, zCoord],
+        [ roofOverhangW * 0.22, yRoofBase + 0.22 + extraY, zCoord],
+        [ roofOverhangW * 0.62, yRoofBase + 0.14 + extraY, zCoord],
+        [ roofOverhangW,        yRoofBase + extraY,        zCoord],
+        [ roofOverhangW,        yRoofBase - 0.05,          zCoord],
+        [-roofOverhangW,        yRoofBase - 0.05,          zCoord]
+    ];
+
+    const roofGeo = createLoftedRingsGeometry([
+        makeArchProfile(-roofOverhangD, 0.0),
+        makeArchProfile(0.0, 0.02),
+        makeArchProfile(roofOverhangD, 0.0)
+    ]);
+    funicularGroup.add(createPS1LowPolyPart(roofGeo, {
+        name: "funicular-arched-roof",
+        fillColor: PS1_LOW_POLY_PALETTE.accentSurface,
+        fillOpacity: 0.44,
+        edgeColor: PS1_LOW_POLY_PALETTE.edgeAccent,
+        edgeOpacity: 0.92,
+        thresholdAngle: 10
+    }));
+
+    disableDecorativeRaycast(funicularGroup);
+    return funicularGroup;
+}
+
+// Caché de geometrías compartidas para la Fuente de Plaza Echaurren (reutilizada entre Valparaíso y Buenos Aires)
+let SHARED_FOUNTAIN_GEOMETRIES = null;
+
+function getOrBuildSharedFountainGeometries() {
+    if (SHARED_FOUNTAIN_GEOMETRIES) {
+        return SHARED_FOUNTAIN_GEOMETRIES;
+    }
+
+    const radialSegs = 10; // Decágono low-poly retro
+
+    // 1. Base circular y primer nivel inferior (el más ancho: radio 1.25, con borde perfilado y cuenco interior)
+    const lowerBasinGeo = createPolygonalLatheGeometry([
+        [0.02, 0.00],
+        [1.26, 0.00],
+        [1.26, 0.14],
+        [1.14, 0.20],
+        [1.22, 0.38],
+        [1.30, 0.46],
+        [1.30, 0.56],
+        [1.15, 0.56],
+        [1.06, 0.26],
+        [0.42, 0.24]
+    ], radialSegs);
+
+    // Agua translúcida del primer nivel
+    const lowerWaterGeo = createPolygonalLatheGeometry([
+        [0.40, 0.46],
+        [1.16, 0.46],
+        [1.16, 0.49],
+        [0.40, 0.49]
+    ], radialSegs);
+
+    // 2. Segundo nivel intermedio (tamaño medio: radio 0.80, perfil de copa poligonal con labio y cavidad)
+    const midBasinGeo = createPolygonalLatheGeometry([
+        [0.24, 0.96],
+        [0.52, 1.06],
+        [0.76, 1.24],
+        [0.82, 1.32],
+        [0.82, 1.40],
+        [0.71, 1.40],
+        [0.64, 1.18],
+        [0.22, 1.16]
+    ], radialSegs);
+
+    const midWaterGeo = createPolygonalLatheGeometry([
+        [0.22, 1.33],
+        [0.72, 1.33],
+        [0.72, 1.36],
+        [0.22, 1.36]
+    ], radialSegs);
+
+    // 3. Tercer nivel superior (el más pequeño: radio 0.46, perfil de cáliz superior)
+    const topBasinGeo = createPolygonalLatheGeometry([
+        [0.15, 1.78],
+        [0.34, 1.88],
+        [0.46, 2.00],
+        [0.50, 2.06],
+        [0.50, 2.12],
+        [0.41, 2.12],
+        [0.35, 1.96],
+        [0.12, 1.95]
+    ], radialSegs);
+
+    const topWaterGeo = createPolygonalLatheGeometry([
+        [0.11, 2.06],
+        [0.42, 2.06],
+        [0.42, 2.09],
+        [0.11, 2.09]
+    ], radialSegs);
+
+    // 4. Estructura central que conecta los tres niveles y remate superior
+    const centralColumnGeo = createPolygonalLatheGeometry([
+        [0.02, 0.22],
+        [0.44, 0.22],
+        [0.38, 0.56],
+        [0.26, 0.76],
+        [0.32, 0.96],
+        [0.24, 1.16],
+        [0.24, 1.44],
+        [0.16, 1.62],
+        [0.20, 1.80],
+        [0.13, 1.96],
+        [0.14, 2.16],
+        [0.20, 2.28],
+        [0.09, 2.44],
+        [0.01, 2.58]
+    ], 8);
+
+    // 5. Soportes / contrafuertes radiales poligonales entre la columna central y las tazas
+    const buttressGeos = [];
+    for (let k = 0; k < 4; k++) {
+        const angle = (k / 4) * Math.PI * 2;
+        const cosA = Math.cos(angle);
+        const sinA = Math.sin(angle);
+        const perpX = -sinA * 0.055;
+        const perpZ = cosA * 0.055;
+
+        const finProfile = [
+            { r: 0.34, y: 0.52 },
+            { r: 0.54, y: 0.72 },
+            { r: 0.48, y: 0.98 },
+            { r: 0.26, y: 1.06 }
+        ];
+        const ringA = finProfile.map((p) => [cosA * p.r - perpX, p.y, sinA * p.r - perpZ]);
+        const ringB = finProfile.map((p) => [cosA * p.r + perpX, p.y, sinA * p.r + perpZ]);
+        buttressGeos.push(createLoftedRingsGeometry([ringA, ringB]));
+    }
+
+    SHARED_FOUNTAIN_GEOMETRIES = {
+        lowerBasinGeo,
+        lowerWaterGeo,
+        midBasinGeo,
+        midWaterGeo,
+        topBasinGeo,
+        topWaterGeo,
+        centralColumnGeo,
+        buttressGeos
+    };
+    return SHARED_FOUNTAIN_GEOMETRIES;
+}
+
+/**
+ * 4.3 (Valparaíso - Plaza Echaurren) y 5.2 (Buenos Aires - Recuadro central):
+ * Fuente circular monumental de tres niveles progresivamente más pequeños de abajo hacia arriba.
+ * Reutiliza exactamente las mismas geometrías compartidas en ambas ciudades.
+ */
+function createLowPolyFountain(options = {}) {
+    const fountainGroup = new THREE.Group();
+    fountainGroup.name = options.name || "shared-low-poly-fountain";
+
+    const geos = getOrBuildSharedFountainGeometries();
+
+    // Tazas poligonales de los 3 niveles
+    fountainGroup.add(createPS1LowPolyPart(geos.lowerBasinGeo, {
+        name: "fountain-tier1-lower-basin",
+        fillColor: PS1_LOW_POLY_PALETTE.bodySurface,
+        fillOpacity: 0.40,
+        edgeColor: PS1_LOW_POLY_PALETTE.edgePrimary,
+        thresholdAngle: 12
+    }));
+
+    fountainGroup.add(createPS1LowPolyPart(geos.midBasinGeo, {
+        name: "fountain-tier2-middle-basin",
+        fillColor: PS1_LOW_POLY_PALETTE.bodySurface,
+        fillOpacity: 0.42,
+        edgeColor: PS1_LOW_POLY_PALETTE.edgePrimary,
+        thresholdAngle: 12
+    }));
+
+    fountainGroup.add(createPS1LowPolyPart(geos.topBasinGeo, {
+        name: "fountain-tier3-upper-basin",
+        fillColor: PS1_LOW_POLY_PALETTE.accentSurface,
+        fillOpacity: 0.44,
+        edgeColor: PS1_LOW_POLY_PALETTE.edgeAccent,
+        thresholdAngle: 12
+    }));
+
+    // Columna central y contrafuertes radiales
+    fountainGroup.add(createPS1LowPolyPart(geos.centralColumnGeo, {
+        name: "fountain-central-column",
+        fillColor: PS1_LOW_POLY_PALETTE.structureSurface,
+        fillOpacity: 0.44,
+        edgeColor: PS1_LOW_POLY_PALETTE.edgeAccent,
+        thresholdAngle: 14
+    }));
+
+    geos.buttressGeos.forEach((bGeo, idx) => {
+        fountainGroup.add(createPS1LowPolyPart(bGeo, {
+            name: `fountain-radial-support-${idx}`,
+            fillColor: PS1_LOW_POLY_PALETTE.pedestalSurface,
+            fillOpacity: 0.40,
+            edgeColor: PS1_LOW_POLY_PALETTE.edgeSecondary,
+            thresholdAngle: 10
+        }));
+    });
+
+    // Espejos de agua poligonales sencillos y translúcidos en los 3 niveles
+    [
+        { geo: geos.lowerWaterGeo, name: "fountain-water-tier1" },
+        { geo: geos.midWaterGeo,   name: "fountain-water-tier2" },
+        { geo: geos.topWaterGeo,   name: "fountain-water-tier3" }
+    ].forEach((w) => {
+        fountainGroup.add(createPS1LowPolyPart(w.geo, {
+            name: w.name,
+            fillColor: PS1_LOW_POLY_PALETTE.waterSurface,
+            fillOpacity: 0.28,
+            edgeColor: PS1_LOW_POLY_PALETTE.edgeSecondary,
+            edgeOpacity: 0.65,
+            thresholdAngle: 16
+        }));
+    });
+
+    disableDecorativeRaycast(fountainGroup);
+    return fountainGroup;
+}
+
+/**
+ * 5.1. BUENOS AIRES — Recuadro izquierdo (entre Lavalle y Tucumán, al norte de Libertad):
+ * Estatua de dos personas (pareja de bailarines sobre base circular poligonal, reproduciendo
+ * fielmente la pose de la fotografía adjunta: figura izquierda arrodillada sobre su rodilla derecha,
+ * pierna izquierda en ángulo de 90°, mirando hacia arriba y sosteniendo con ambas manos la cintura
+ * de la bailarina; figura derecha en punta sobre su pierna derecha, pierna izquierda extendida alta
+ * en arabesque diagonal hacia arriba-derecha, tutú poligonal inclinado, torso arqueado hacia la
+ * figura izquierda, cabeza con rodete y ambos brazos elevados en arco sobre la cabeza).
+ */
+function createLowPolyTwoPersonStatue(options = {}) {
+    const statueGroup = new THREE.Group();
+    statueGroup.name = options.name || "buenos-aires-two-person-statue";
+
+    // 1. Pedestal circular/decagonal bajo como en la fotografía de referencia
+    const pedestal = createLowPolyPedestal({
+        name: "dancers-pedestal",
+        sides: 10,
+        baseRadius: 1.18,
+        height: 0.42
+    });
+    statueGroup.add(pedestal);
+    const topY = pedestal.userData.topY || 0.42;
+
+    const figuresRoot = new THREE.Group();
+    figuresRoot.name = "dancers-figures-root";
+    figuresRoot.position.set(0, topY, 0);
+    statueGroup.add(figuresRoot);
+
+    // ==========================================================
+    // FIGURA 1 (IZQUIERDA): BAILARÍN ARRODILLADO SOSTENIENDO A LA BAILARINA
+    // ==========================================================
+    const maleGroup = new THREE.Group();
+    maleGroup.name = "left-kneeling-figure";
+    figuresRoot.add(maleGroup);
+
+    // Pierna derecha arrodillada hacia atrás-izquierda (empeine y tibia apoyados sobre el pedestal)
+    const maleKneelingLeg = [
+        { pos: [-0.98, 0.06, -0.05], rx: 0.065, rz: 0.11 },  // Pie derecho extendido atrás-izquierda
+        { pos: [-0.74, 0.08, -0.04], rx: 0.070, rz: 0.075 }, // Tobillo derecho
+        { pos: [-0.30, 0.10, -0.02], rx: 0.095, rz: 0.095 }, // Rodilla derecha apoyada en la base
+        { pos: [-0.26, 0.36, -0.01], rx: 0.120, rz: 0.115 }, // Muslo derecho ascendente
+        { pos: [-0.22, 0.62,  0.00], rx: 0.135, rz: 0.130 }  // Cadera
+    ];
+    maleGroup.add(createPS1LowPolyPart(createArticulatedLimbGeometry(maleKneelingLeg, 6), {
+        name: "male-kneeling-right-leg",
+        fillColor: PS1_LOW_POLY_PALETTE.bodySurface,
+        fillOpacity: 0.40,
+        edgeColor: PS1_LOW_POLY_PALETTE.edgePrimary,
+        thresholdAngle: 14
+    }));
+
+    // Pierna izquierda adelantada en ángulo de 90° hacia la derecha (muslo horizontal, tibia vertical, pie apoyado)
+    const maleFrontLeg = [
+        { pos: [-0.20, 0.62, 0.04], rx: 0.135, rz: 0.130 }, // Cadera izquierda
+        { pos: [ 0.06, 0.61, 0.07], rx: 0.120, rz: 0.115 }, // Medio muslo horizontal
+        { pos: [ 0.30, 0.58, 0.09], rx: 0.098, rz: 0.098 }, // Rodilla izquierda en 90°
+        { pos: [ 0.32, 0.31, 0.09], rx: 0.090, rz: 0.088 }, // Pantorrilla izquierda vertical
+        { pos: [ 0.33, 0.09, 0.09], rx: 0.072, rz: 0.075 }, // Tobillo izquierdo
+        { pos: [ 0.42, 0.04, 0.10], rx: 0.078, rz: 0.110 }  // Pie izquierdo plantado en la base
+    ];
+    maleGroup.add(createPS1LowPolyPart(createArticulatedLimbGeometry(maleFrontLeg, 6), {
+        name: "male-front-left-leg",
+        fillColor: PS1_LOW_POLY_PALETTE.bodySurface,
+        fillOpacity: 0.40,
+        edgeColor: PS1_LOW_POLY_PALETTE.edgePrimary,
+        thresholdAngle: 14
+    }));
+
+    // Torso, hombros, cuello y cabeza erguida mirando hacia arriba a la bailarina
+    const maleTorso = [
+        { pos: [-0.23, 0.60, 0.01], rx: 0.16, rz: 0.17 }, // Pelvis
+        { pos: [-0.27, 0.84, 0.01], rx: 0.15, rz: 0.16 }, // Cintura
+        { pos: [-0.31, 1.12, 0.01], rx: 0.19, rz: 0.22 }, // Pecho / dorsal ligeramente arqueado atrás
+        { pos: [-0.29, 1.26, 0.01], rx: 0.12, rz: 0.14 }, // Base cuello
+        { pos: [-0.27, 1.38, 0.01], rx: 0.085, rz: 0.09 }, // Cuello
+        { pos: [-0.23, 1.50, 0.01], rx: 0.125, rz: 0.14 }, // Mandíbula / rostro inclinado hacia arriba
+        { pos: [-0.30, 1.62, 0.01], rx: 0.130, rz: 0.135 } // Cráneo
+    ];
+    maleGroup.add(createPS1LowPolyPart(createArticulatedLimbGeometry(maleTorso, 7), {
+        name: "male-torso-and-head",
+        fillColor: PS1_LOW_POLY_PALETTE.garmentSurface,
+        fillOpacity: 0.42,
+        edgeColor: PS1_LOW_POLY_PALETTE.edgePrimary,
+        thresholdAngle: 12
+    }));
+
+    // Ambos brazos del bailarín extendidos hacia adelante-derecha sujetando la cintura/cadera de la bailarina
+    [0.16, -0.14].forEach((zSide, idx) => {
+        const armStations = [
+            { pos: [-0.29, 1.16, zSide],        rx: 0.095, rz: 0.095 }, // Hombro
+            { pos: [-0.04, 1.12, zSide * 0.92], rx: 0.080, rz: 0.082 }, // Codo extendido
+            { pos: [ 0.20, 1.24, zSide * 0.68], rx: 0.070, rz: 0.072 }, // Antebrazo
+            { pos: [ 0.30, 1.32, zSide * 0.52], rx: 0.082, rz: 0.085 }  // Mano en contacto con la cintura de la bailarina
+        ];
+        maleGroup.add(createPS1LowPolyPart(createArticulatedLimbGeometry(armStations, 6), {
+            name: `male-arm-${idx}`,
+            fillColor: PS1_LOW_POLY_PALETTE.bodySurface,
+            fillOpacity: 0.40,
+            edgeColor: PS1_LOW_POLY_PALETTE.edgeAccent,
+            thresholdAngle: 14
+        }));
+    });
+
+    // ==========================================================
+    // FIGURA 2 (DERECHA): BAILARINA EN PUNTA Y ARABESQUE ALTO
+    // ==========================================================
+    const femaleGroup = new THREE.Group();
+    femaleGroup.name = "right-arabesque-ballerina";
+    figuresRoot.add(femaleGroup);
+
+    // Pierna de apoyo (derecha) vertical en punta (en pointe) sobre el pedestal
+    const femaleSupportLeg = [
+        { pos: [0.46, 0.02, -0.04], rx: 0.045, rz: 0.050 }, // Punta del pie sobre la base
+        { pos: [0.45, 0.18, -0.04], rx: 0.062, rz: 0.065 }, // Tobillo en punta
+        { pos: [0.44, 0.54, -0.03], rx: 0.088, rz: 0.090 }, // Pantorrilla
+        { pos: [0.42, 0.88, -0.02], rx: 0.084, rz: 0.086 }, // Rodilla
+        { pos: [0.39, 1.28, -0.01], rx: 0.118, rz: 0.120 }  // Cadera / pelvis
+    ];
+    femaleGroup.add(createPS1LowPolyPart(createArticulatedLimbGeometry(femaleSupportLeg, 6), {
+        name: "female-supporting-leg",
+        fillColor: PS1_LOW_POLY_PALETTE.bodySurface,
+        fillOpacity: 0.40,
+        edgeColor: PS1_LOW_POLY_PALETTE.edgePrimary,
+        thresholdAngle: 14
+    }));
+
+    // Pierna izquierda elevada en diagonal alta (~48° hacia arriba y a la derecha, como en la fotografía)
+    const femaleArabesqueLeg = [
+        { pos: [0.40, 1.32, 0.01], rx: 0.118, rz: 0.118 }, // Cadera
+        { pos: [0.68, 1.60, 0.02], rx: 0.102, rz: 0.102 }, // Muslo elevado
+        { pos: [0.94, 1.86, 0.02], rx: 0.082, rz: 0.082 }, // Rodilla extendida
+        { pos: [1.18, 2.11, 0.02], rx: 0.066, rz: 0.066 }, // Pantorrilla / tobillo
+        { pos: [1.34, 2.27, 0.02], rx: 0.036, rz: 0.042 }  // Empeine y punta extendida en el aire
+    ];
+    femaleGroup.add(createPS1LowPolyPart(createArticulatedLimbGeometry(femaleArabesqueLeg, 6), {
+        name: "female-raised-arabesque-leg",
+        fillColor: PS1_LOW_POLY_PALETTE.bodySurface,
+        fillOpacity: 0.40,
+        edgeColor: PS1_LOW_POLY_PALETTE.edgeAccent,
+        thresholdAngle: 14
+    }));
+
+    // Falda / Tutú poligonal plisado e inclinado alrededor de la cintura/cadera (punto de unión con las manos del bailarín)
+    const tutuSides = 10;
+    const tutuInnerRing = [];
+    const tutuOuterRing = [];
+    for (let s = 0; s < tutuSides; s++) {
+        const a = (s / tutuSides) * Math.PI * 2;
+        const cosA = Math.cos(a);
+        const sinA = Math.sin(a);
+        const pleat = (s % 2 === 0) ? 1.06 : 0.90;
+        tutuInnerRing.push([0.36 + cosA * 0.14, 1.36 + cosA * 0.06, sinA * 0.14]);
+        tutuOuterRing.push([0.42 + cosA * 0.36 * pleat, 1.24 + cosA * 0.22, sinA * 0.36 * pleat]);
+    }
+    femaleGroup.add(createPS1LowPolyPart(createLoftedRingsGeometry([tutuInnerRing, tutuOuterRing]), {
+        name: "female-polygonal-tutu",
+        fillColor: PS1_LOW_POLY_PALETTE.accentSurface,
+        fillOpacity: 0.42,
+        edgeColor: PS1_LOW_POLY_PALETTE.edgeAccent,
+        thresholdAngle: 10
+    }));
+
+    // Torso, cuello, cabeza inclinada hacia el bailarín y rodete de ballet
+    const femaleTorsoAndHead = [
+        { pos: [0.36, 1.34, 0.00], rx: 0.13, rz: 0.14 },  // Cintura
+        { pos: [0.22, 1.54, 0.00], rx: 0.15, rz: 0.17 },  // Torso arqueado hacia la izquierda
+        { pos: [0.06, 1.74, 0.00], rx: 0.16, rz: 0.19 },  // Hombros
+        { pos: [-0.02, 1.86, 0.00], rx: 0.075, rz: 0.08 }, // Cuello esbelto
+        { pos: [-0.11, 1.98, 0.00], rx: 0.115, rz: 0.12 }, // Rostro mirando hacia el bailarín
+        { pos: [-0.04, 2.10, 0.00], rx: 0.115, rz: 0.12 }, // Cráneo
+        { pos: [ 0.04, 2.15, 0.00], rx: 0.062, rz: 0.062 } // Rodete de bailarina
+    ];
+    femaleGroup.add(createPS1LowPolyPart(createArticulatedLimbGeometry(femaleTorsoAndHead, 7), {
+        name: "female-torso-and-head",
+        fillColor: PS1_LOW_POLY_PALETTE.garmentSurface,
+        fillOpacity: 0.42,
+        edgeColor: PS1_LOW_POLY_PALETTE.edgePrimary,
+        thresholdAngle: 12
+    }));
+
+    // Ambos brazos de la bailarina elevados en arco grácil por encima de su cabeza hacia adelante-derecha
+    [0.14, -0.14].forEach((zSide, idx) => {
+        const armArc = [
+            { pos: [0.06, 1.74, zSide],        rx: 0.076, rz: 0.076 }, // Hombro
+            { pos: [0.18, 2.02, zSide * 0.85], rx: 0.064, rz: 0.064 }, // Codo elevado
+            { pos: [0.36, 2.22, zSide * 0.65], rx: 0.054, rz: 0.054 }, // Muñeca
+            { pos: [0.50, 2.28, zSide * 0.48], rx: 0.042, rz: 0.055 }  // Mano estilizada en arco
+        ];
+        femaleGroup.add(createPS1LowPolyPart(createArticulatedLimbGeometry(armArc, 6), {
+            name: `female-raised-arm-${idx}`,
+            fillColor: PS1_LOW_POLY_PALETTE.bodySurface,
+            fillOpacity: 0.40,
+            edgeColor: PS1_LOW_POLY_PALETTE.edgeAccent,
+            thresholdAngle: 14
+        }));
+    });
+
+    disableDecorativeRaycast(statueGroup);
+    return statueGroup;
+}
+
+/**
+ * Registra los límites espaciales reales de una cuadra a partir de su geometría `innerMesh`
+ * para posicionar y escalar con precisión matemática los modelos 3D sin valores arbitrarios.
+ */
+function createBlockSpatialDescriptor(id, innerMesh, outerW, outerD, innerW, innerD, surfaceY, meta = {}) {
+    innerMesh.geometry.computeBoundingBox();
+    const bbox = innerMesh.geometry.boundingBox;
+    const center = new THREE.Vector3();
+    bbox.getCenter(center);
+
+    return {
+        id,
+        mesh: innerMesh,
+        center: { x: center.x, y: surfaceY, z: center.z },
+        surfaceY,
+        innerBounds: {
+            minX: bbox.min.x,
+            maxX: bbox.max.x,
+            minZ: bbox.min.z,
+            maxZ: bbox.max.z,
+            width: innerW,
+            depth: innerD
+        },
+        outerBounds: {
+            minX: center.x - outerW * 0.5,
+            maxX: center.x + outerW * 0.5,
+            minZ: center.z - outerD * 0.5,
+            maxZ: center.z + outerD * 0.5,
+            width: outerW,
+            depth: outerD
+        },
+        meta
+    };
+}
+
+/**
+ * Posiciona y escala un modelo 3D low-poly dentro de una cuadra utilizando los límites espaciales
+ * reales de su geometría, manteniendo un margen visual respecto a los bordes de la cuadra y
+ * apoyando firmemente su base sobre la superficie (Sección 6).
+ */
+function mountLowPolyModelInBlock(parentGroup, modelGroup, blockDescriptor, options = {}) {
+    if (!parentGroup || !modelGroup || !blockDescriptor) return null;
+
+    // Orientación previa antes de medir la caja envolvente 3D
+    if (options.rotationY !== undefined) {
+        modelGroup.rotation.y = options.rotationY;
+    }
+
+    modelGroup.position.set(0, 0, 0);
+    modelGroup.scale.set(1, 1, 1);
+    modelGroup.updateMatrixWorld(true);
+
+    const rawBox = new THREE.Box3().setFromObject(modelGroup);
+    const rawSize = new THREE.Vector3();
+    const rawCenter = new THREE.Vector3();
+    rawBox.getSize(rawSize);
+    rawBox.getCenter(rawCenter);
+
+    // Determinar el espacio disponible dentro de la superficie interior de la cuadra (o sub-tramo libre de bandas)
+    const effectiveInnerW = options.availableWidth !== undefined
+        ? Math.min(blockDescriptor.innerBounds.width, options.availableWidth)
+        : blockDescriptor.innerBounds.width;
+    const effectiveInnerD = options.availableDepth !== undefined
+        ? Math.min(blockDescriptor.innerBounds.depth, options.availableDepth)
+        : blockDescriptor.innerBounds.depth;
+
+    const marginRatio = options.marginRatio !== undefined ? options.marginRatio : 0.76;
+    const maxFootprintW = effectiveInnerW * marginRatio;
+    const maxFootprintD = effectiveInnerD * marginRatio;
+    const maxHeight = options.maxHeight !== undefined ? options.maxHeight : 4.2;
+
+    const scaleX = rawSize.x > 1e-4 ? (maxFootprintW / rawSize.x) : 1.0;
+    const scaleZ = rawSize.z > 1e-4 ? (maxFootprintD / rawSize.z) : 1.0;
+    const scaleY = rawSize.y > 1e-4 ? (maxHeight / rawSize.y) : 1.0;
+
+    const uniformScale = Math.min(scaleX, scaleZ, scaleY);
+    modelGroup.scale.setScalar(uniformScale);
+
+    const targetX = options.centerX !== undefined ? options.centerX : blockDescriptor.center.x;
+    const targetZ = options.centerZ !== undefined ? options.centerZ : blockDescriptor.center.z;
+    const surfaceY = blockDescriptor.surfaceY;
+
+    // Alinear el centro horizontal de la base y apoyar exactamente el punto inferior (min.y) sobre la superficie de la cuadra
+    const offsetX = -rawCenter.x * uniformScale;
+    const offsetZ = -rawCenter.z * uniformScale;
+    const baseLiftY = -rawBox.min.y * uniformScale + 0.005;
+
+    modelGroup.position.set(targetX + offsetX, surfaceY + baseLiftY, targetZ + offsetZ);
+    modelGroup.updateMatrixWorld(true);
+
+    disableDecorativeRaycast(modelGroup);
+    parentGroup.add(modelGroup);
+    return modelGroup;
 }
 
 // 9.1 Constructor del Modelo de Buenos Aires (Barrio de San Nicolás)
@@ -5203,37 +6500,30 @@ function createBuenosAiresModel(scene) {
     });
     surfaceGroup.add(infinitePlaneMesh);
 
-    const gridMat = new THREE.MeshBasicMaterial({ color: gridColor, side: THREE.DoubleSide });
     const linePositions = [];
     const halfW = width * 0.5;
     const halfD = depth * 0.5;
 
-    for (let c = 0; c <= columns; c++) {
-        const x = -halfW + (c / columns) * width;
-        const stripGeo = new THREE.PlaneGeometry(gridLineWidth, totalD);
-        stripGeo.rotateX(-Math.PI * 0.5);
-        stripGeo.translate(x, 0.001, 0);
-        surfaceGroup.add(new THREE.Mesh(stripGeo, gridMat));
-        linePositions.push(x, 0.002, -totalD * 0.5, x, 0.002, totalD * 0.5);
-    }
-
-    for (let r = 0; r <= rows; r++) {
-        const z = -halfD + (r / rows) * depth;
-        const stripGeo = new THREE.PlaneGeometry(totalW, gridLineWidth);
-        stripGeo.rotateX(-Math.PI * 0.5);
-        stripGeo.translate(0, 0.001, z);
-        surfaceGroup.add(new THREE.Mesh(stripGeo, gridMat));
-        linePositions.push(-totalW * 0.5, 0.002, z, totalW * 0.5, 0.002, z);
-    }
+    // Contorno perimetral limpio del mapa (sin líneas grises de cuadrícula atravesando calles, bloques o cruces de cebra)
+    const topZ = -halfD - 1.8;
+    const botZ = halfD + 1.8;
+    const leftX = -halfW - 1.8;
+    const rightX = halfW + 1.8;
+    const yPerimeter = 0.003;
+    linePositions.push(
+        leftX, yPerimeter, topZ, rightX, yPerimeter, topZ,
+        leftX, yPerimeter, botZ, rightX, yPerimeter, botZ
+    );
 
     const darkBlockMat = new THREE.MeshStandardMaterial({ color: recuadroDarkColor, roughness: 0.88, metalness: 0.04 });
     const midBlockMat = new THREE.MeshStandardMaterial({ color: recuadroMidColor, roughness: 0.85, metalness: 0.05 });
-    const stripeMat = new THREE.MeshBasicMaterial({ color: 0xd8dee9, side: THREE.DoubleSide });
 
     const cellW = width / columns;
     const cellD = depth / rows;
     const startX = -halfW + cellW * 0.5;
     const startZ = -halfD + cellD * 0.5;
+
+    const blocksByCoordKey = new Map();
 
     for (let r = 0; r < rows; r++) {
         for (let c = 0; c < columns; c++) {
@@ -5255,31 +6545,67 @@ function createBuenosAiresModel(scene) {
 
             const isMidRowHighlight = (r === 1 && c >= 1);
             const innerMesh = new THREE.Mesh(innerGeo, isMidRowHighlight ? midBlockMat : darkBlockMat);
+            innerMesh.name = `ba-cuadra-r${r}-c${c}`;
             innerMesh.receiveShadow = true;
             surfaceGroup.add(innerMesh);
 
-            if (r === 2 && c === 0) {
-                const passageGroup = new THREE.Group();
-                passageGroup.position.set(cx, recuadroDepth + 0.012, cz);
-                passageGroup.rotation.y = Math.PI * 0.25;
-
-                const numRungs = 9;
-                const span = recuadroInnerSize * 1.12;
-                for (let k = 0; k < numRungs; k++) {
-                    const offset = -span * 0.5 + (k / (numRungs - 1)) * span;
-                    const rungGeo = new THREE.PlaneGeometry(0.28, 0.72);
-                    rungGeo.rotateX(-Math.PI * 0.5);
-                    rungGeo.translate(offset, 0, 0);
-                    passageGroup.add(new THREE.Mesh(rungGeo, stripeMat));
-                }
-                surfaceGroup.add(passageGroup);
-            }
+            const blockKey = `r${r}-c${c}`;
+            blocksByCoordKey.set(
+                blockKey,
+                createBlockSpatialDescriptor(
+                    blockKey,
+                    innerMesh,
+                    recuadroOuterSize,
+                    recuadroOuterSize,
+                    recuadroInnerSize,
+                    recuadroInnerSize,
+                    recuadroDepth,
+                    { row: r, col: c, isHighlight: isMidRowHighlight }
+                )
+            );
         }
     }
 
     const lineGeo = new THREE.BufferGeometry();
     lineGeo.setAttribute("position", new THREE.Float32BufferAttribute(linePositions, 3));
     surfaceGroup.add(new THREE.LineSegments(lineGeo, new THREE.LineBasicMaterial({ color: gridColor })));
+
+    // ==========================================================
+    // MONUMENTOS 3D LOW-POLY DE BUENOS AIRES (Sección 5)
+    // Referencia Sur: Calle Libertad (z = +5.0). Fila central de recuadros destacados: r = 1 (cz = 0.0, entre Talcahuano y Libertad).
+    // - Recuadro izquierdo (r = 1, c = 1): limita con Lavalle (x = -10.0) a la izquierda y Tucumán (x = 0.0) a la derecha -> cx = -5.0, cz = 0.0.
+    // - Recuadro central   (r = 1, c = 2): limita con Tucumán (x =  0.0) a la izquierda y Viamonte (x = +10.0) a la derecha -> cx = +5.0, cz = 0.0.
+    // ==========================================================
+    const baMonumentsGroup = new THREE.Group();
+    baMonumentsGroup.name = "buenos-aires-low-poly-monuments";
+    surfaceGroup.add(baMonumentsGroup);
+
+    // 5.1. Recuadro izquierdo (r1-c1, entre Lavalle y Tucumán): Estatua de dos personas
+    const baLeftBlock = blocksByCoordKey.get("r1-c1");
+    if (baLeftBlock) {
+        const twoPersonStatue = createLowPolyTwoPersonStatue({
+            name: "ba-monumento-dos-personas"
+        });
+        mountLowPolyModelInBlock(baMonumentsGroup, twoPersonStatue, baLeftBlock, {
+            marginRatio: 0.76,
+            maxHeight: 3.65,
+            rotationY: 0
+        });
+    }
+
+    // 5.2. Recuadro central (r1-c2, entre Tucumán y Viamonte): Fuente de Plaza Echaurren (geometría compartida con Valparaíso)
+    const baCenterBlock = blocksByCoordKey.get("r1-c2");
+    if (baCenterBlock) {
+        const baFountain = createLowPolyFountain({
+            name: "ba-fuente-plaza-echaurren"
+        });
+        mountLowPolyModelInBlock(baMonumentsGroup, baFountain, baCenterBlock, {
+            marginRatio: 0.72,
+            maxHeight: 3.30,
+            rotationY: 0
+        });
+    }
+
     rootGroup.add(surfaceGroup);
 
     // Bandas y etiquetas 3D
@@ -5316,11 +6642,16 @@ function createBuenosAiresModel(scene) {
         bands.push(band);
         bandsById.set(band.id, band);
 
+        // En Buenos Aires, desplazar los textos horizontales al centro del tramo libre entre Lavalle (x = -10) y Tucumán (x = 0)
+        // para que ningún nombre de calle quede situado encima de la banda vertical Tucumán (x = 0)
+        const labelX = isH ? -5.0 : xPos;
+        const labelZ = zPos;
+
         const labelCfg = {
             id: `etiqueta-${rec.id}`,
             bandId: rec.id,
             text: rec.name,
-            position: { x: xPos, y: 0, z: zPos },
+            position: { x: labelX, y: 0, z: labelZ },
             initialHeight: labelDef.initialHeight,
             hoverHeight: labelDef.hoverHeight,
             separation: labelDef.separation,
@@ -5412,14 +6743,14 @@ function createValparaisoModel(scene) {
 
     const darkBlockMat = new THREE.MeshStandardMaterial({ color: recuadroDarkColor, roughness: 0.88, metalness: 0.04 });
     const midBlockMat = new THREE.MeshStandardMaterial({ color: recuadroMidColor, roughness: 0.85, metalness: 0.05 });
-    const rungMat = new THREE.MeshBasicMaterial({ color: 0xd8dee9, side: THREE.DoubleSide });
 
     const linePositions = [];
     const yFrame = 0.003;
+    const valpoBlocksById = new Map();
 
-    // Función auxiliar para añadir un bloque/manzana de Barrio Puerto con su marco exterior #4a4a4a,
-    // su interior hundido y sus pasajes escalonados verticales según la imagen de referencia
-    function addValpoBlock(cx, cz, outerW, outerD, innerW, innerD, isHighlight, passageXCoords = []) {
+    // Función auxiliar para añadir un bloque/manzana de Barrio Puerto con su marco exterior #4a4a4a
+    // y su interior hundido limpio (sin cruces de cebra dentro de las cuadras, Sección 2)
+    function addValpoBlock(id, cx, cz, outerW, outerD, innerW, innerD, isHighlight) {
         const hw = outerW * 0.5;
         const hd = outerD * 0.5;
 
@@ -5435,55 +6766,104 @@ function createValparaisoModel(scene) {
         innerGeo.translate(cx, recuadroDepth, cz);
 
         const innerMesh = new THREE.Mesh(innerGeo, isHighlight ? midBlockMat : darkBlockMat);
+        innerMesh.name = `valpo-cuadra-${id}`;
         innerMesh.receiveShadow = true;
         surfaceGroup.add(innerMesh);
 
-        // Pasajes escalonados (peldaños blancos que atraviesan los bloques en Almte. Muñoz, Almte. Goñi y Almte. Pérez)
-        const numRungs = 9;
-        const rungW = 0.78;
-        const rungD = 0.30;
-        const spanZ = innerD * 0.88;
-
-        passageXCoords.forEach((pxWorld) => {
-            for (let k = 0; k < numRungs; k++) {
-                const zOff = cz - spanZ * 0.5 + (k / (numRungs - 1)) * spanZ;
-                const rGeo = new THREE.PlaneGeometry(rungW, rungD);
-                rGeo.rotateX(-Math.PI * 0.5);
-                rGeo.translate(pxWorld, recuadroDepth + 0.015, zOff);
-                surfaceGroup.add(new THREE.Mesh(rGeo, rungMat));
-            }
-        });
+        const descriptor = createBlockSpatialDescriptor(
+            id,
+            innerMesh,
+            outerW,
+            outerD,
+            innerW,
+            innerD,
+            recuadroDepth,
+            { isHighlight }
+        );
+        valpoBlocksById.set(id, descriptor);
+        return descriptor;
     }
 
     // Disposición exacta de las manzanas según el mapa de referencia de Barrio Puerto:
     // Columna 1 (izquierda de Sotomayor 1: x = -21.2)
-    addValpoBlock(-21.2, -10.0, 5.4, 6.2, 3.9, 4.5, false);
-    addValpoBlock(-21.2,   0.0, 5.4, 6.2, 3.9, 4.5, false);
-    addValpoBlock(-21.2,  10.0, 5.4, 6.2, 3.9, 4.5, false);
+    addValpoBlock("col1-top", -21.2, -10.0, 5.4, 6.2, 3.9, 4.5, false);
+    addValpoBlock("col1-mid", -21.2,   0.0, 5.4, 6.2, 3.9, 4.5, false);
+    addValpoBlock("col1-bot", -21.2,  10.0, 5.4, 6.2, 3.9, 4.5, false);
 
-    // Columna 2 (entre Sotomayor 1 y Sotomayor 2: x = -12.4, con Plaza Sotomayor en el centro)
-    addValpoBlock(-12.4, -10.0, 5.8, 6.2, 4.2, 4.5, false);
-    addValpoBlock(-12.4,   0.0, 5.8, 6.2, 4.2, 4.5, true); // Plaza Sotomayor
-    addValpoBlock(-12.4,  10.0, 5.8, 6.2, 4.2, 4.5, false);
+    // Columna 2 (entre Sotomayor 1 y Sotomayor 2: x = -12.4, con Plaza Sotomayor en el centro como único bloque gris destacado)
+    addValpoBlock("col2-top",              -12.4, -10.0, 5.8, 6.2, 4.2, 4.5, false);
+    addValpoBlock("plaza-sotomayor",       -12.4,   0.0, 5.8, 6.2, 4.2, 4.5, true); // Plaza Sotomayor
+    addValpoBlock("below-plaza-sotomayor", -12.4,  10.0, 5.8, 6.2, 4.2, 4.5, false); // Inmediatamente debajo de Plaza Sotomayor
 
-    // Fila 1 Central-Derecha (gran bloque alargado entre Serrano y Cochrane: x de -4.6 a +14.3,
-    // atravesado por los 3 pasajes escalonados de Almte. Muñoz, Almte. Goñi y Almte. Pérez)
-    addValpoBlock(4.85, -10.0, 18.9, 6.2, 17.2, 4.5, true, [1.8, 7.2, 12.1]);
+    // Fila 1 Central-Derecha (gran bloque alargado entre Serrano y Cochrane: x de -4.6 a +14.3, bajo el hito de Ascensor)
+    addValpoBlock("ascensor-row1-block", 4.85, -10.0, 18.9, 6.2, 17.2, 4.5, false);
 
-    // Fila 2 y Fila 3 Central (bloques entre Sotomayor 2 y Almte. Goñi: x = -0.5, atravesados por Almte. Muñoz)
-    addValpoBlock(-0.5,  0.0, 8.8, 6.2, 7.2, 4.5, true, [1.8]);
-    addValpoBlock(-0.5, 10.0, 8.8, 6.2, 7.2, 4.5, false, [1.8]);
+    // Fila 2 y Fila 3 Central (bloques entre Sotomayor 2 y Almte. Goñi: x = -0.5)
+    addValpoBlock("center-row2", -0.5,  0.0, 8.8, 6.2, 7.2, 4.5, false);
+    addValpoBlock("center-row3", -0.5, 10.0, 8.8, 6.2, 7.2, 4.5, false);
 
-    // Fila 2 Derecha (bloque entre Almte. Goñi y Clave: x = 12.1, atravesado por el pasaje Almte. Pérez)
-    addValpoBlock(12.1, 0.0, 5.8, 6.2, 4.2, 4.5, true, [12.1]);
-
-    // Fila 3 Derecha (bloque sólido entre Almte. Goñi y Clave: x = 12.1, sin pasaje porque Almte. Pérez termina en Blanco)
-    addValpoBlock(12.1, 10.0, 5.8, 6.2, 4.2, 4.5, false, []);
+    // Fila 2 y Fila 3 Derecha (bloques entre Almte. Goñi y Clave: x = 12.1)
+    addValpoBlock("right-mid-row2", 12.1,  0.0, 5.8, 6.2, 4.2, 4.5, false);
+    addValpoBlock("right-mid-row3", 12.1, 10.0, 5.8, 6.2, 4.2, 4.5, false);
 
     // Columna 5 (derecha de Clave / San Martín / Plaza Echaurren: x = 20.3)
-    addValpoBlock(20.3, -10.0, 3.8, 6.2, 2.5, 4.5, false);
-    addValpoBlock(20.3,   0.0, 3.8, 6.2, 2.5, 4.5, false);
-    addValpoBlock(20.3,  10.0, 3.8, 6.2, 2.5, 4.5, false);
+    addValpoBlock("plaza-echaurren", 20.3, -10.0, 3.8, 6.2, 2.5, 4.5, false);
+    addValpoBlock("col5-mid",        20.3,   0.0, 3.8, 6.2, 2.5, 4.5, false);
+    addValpoBlock("col5-bot",        20.3,  10.0, 3.8, 6.2, 2.5, 4.5, false);
+
+    // ==========================================================
+    // MONUMENTOS 3D LOW-POLY DE VALPARAÍSO (Sección 4)
+    // ==========================================================
+    const valpoMonumentsGroup = new THREE.Group();
+    valpoMonumentsGroup.name = "valparaiso-low-poly-monuments";
+    surfaceGroup.add(valpoMonumentsGroup);
+
+    // 4.1. Cuadra inmediatamente debajo de Plaza Sotomayor (cx = -12.4, cz = +10.0):
+    // Estatua de una persona con bandera en la mano izquierda y sable en ángulo contrapicado en la mano derecha
+    const blockBelowSotomayor = valpoBlocksById.get("below-plaza-sotomayor");
+    if (blockBelowSotomayor) {
+        const heroStatue = createLowPolyStatue({
+            name: "valpo-estatua-bajo-sotomayor"
+        });
+        mountLowPolyModelInBlock(valpoMonumentsGroup, heroStatue, blockBelowSotomayor, {
+            marginRatio: 0.74,
+            maxHeight: 3.70,
+            rotationY: 0
+        });
+    }
+
+    // 4.2. Ubicación del Ascensor (cuadra superior entre Serrano y Cochrane: cx = 4.85, cz = -10.0):
+    // Posicionado en el tramo central libre entre las bandas verticales Almte. Muñoz (x = 1.8) y Almte. Goñi (x = 7.2)
+    // para quedar íntegramente dentro de la cuadra y sin tocar ninguna banda de datos
+    const blockAscensor = valpoBlocksById.get("ascensor-row1-block");
+    if (blockAscensor) {
+        const funicular = createLowPolyFunicular({
+            name: "valpo-ascensor-concepcion"
+        });
+        mountLowPolyModelInBlock(valpoMonumentsGroup, funicular, blockAscensor, {
+            centerX: 4.50,
+            centerZ: -10.0,
+            availableWidth: 3.40,
+            availableDepth: 4.50,
+            marginRatio: 0.76,
+            maxHeight: 3.25,
+            rotationY: 0
+        });
+    }
+
+    // 4.3. Plaza Echaurren (cuadra superior derecha junto a Plaza Echaurren: cx = 20.3, cz = -10.0):
+    // Fuente circular monumental de tres niveles progresivamente más pequeños
+    const blockPlazaEchaurren = valpoBlocksById.get("plaza-echaurren");
+    if (blockPlazaEchaurren) {
+        const valpoFountain = createLowPolyFountain({
+            name: "valpo-fuente-plaza-echaurren"
+        });
+        mountLowPolyModelInBlock(valpoMonumentsGroup, valpoFountain, blockPlazaEchaurren, {
+            marginRatio: 0.78,
+            maxHeight: 2.85,
+            rotationY: 0
+        });
+    }
 
     // Contorno superior con las 2 pestañas salientes de Sotomayor 1 y Sotomayor 2 y línea inferior costera
     const topZ = -16.8;
