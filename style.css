@@ -16,12 +16,8 @@ body {
     user-select: none;
     -webkit-user-select: none;
     color: #f1f5f9;
-    background: hsla(240, 4%, 18%, 1);
-    background: linear-gradient(
-        180deg,
-        hsla(240, 4%, 18%, 1) 53%,
-        hsla(0, 0%, 5%, 1) 91%
-    );
+    background-color: #212420;
+    transition: background-color 0.8s ease;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
@@ -117,8 +113,10 @@ body {
     left: 2.25rem;
     display: flex;
     flex-direction: column;
+    align-items: flex-start;
     gap: 1.35rem;
     pointer-events: auto;
+    width: 310px;
     max-width: 310px;
 }
 
@@ -126,7 +124,10 @@ body {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
+    justify-content: flex-end;
     gap: 0.15rem;
+    min-height: 3.15rem;
+    width: 100%;
 }
 
 .geo-city {
@@ -136,6 +137,7 @@ body {
     text-transform: uppercase;
     color: rgba(226, 232, 240, 0.78);
     line-height: 1.2;
+    white-space: nowrap;
 }
 
 .geo-neighborhood {
@@ -144,13 +146,20 @@ body {
     letter-spacing: -0.015em;
     color: #ffffff;
     line-height: 1.18;
+    white-space: nowrap;
 }
 
-/* Menú de filtros cromáticos */
+/* Menú de filtros cromáticos — Dimensiones fijas y uniformes entre modelos */
 .chromatic-filters {
     display: flex;
     flex-direction: column;
     gap: 0.55rem;
+    width: 268px;
+    min-width: 268px;
+    max-width: 268px;
+    min-height: 158px;
+    flex-shrink: 0;
+    align-self: flex-start;
     background: rgba(18, 19, 24, 0.68);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
@@ -839,7 +848,12 @@ body {
         top: 1.1rem;
         left: 1.1rem;
         gap: 0.75rem;
+        width: calc(100vw - 2.2rem);
         max-width: calc(100vw - 2.2rem);
+    }
+
+    .geo-identity {
+        min-height: 2.55rem;
     }
 
     .geo-city {
@@ -852,6 +866,10 @@ body {
 
     .chromatic-filters {
         padding: 0.55rem 0.75rem;
+        width: min(268px, calc(100vw - 2.2rem));
+        min-width: min(268px, calc(100vw - 2.2rem));
+        max-width: min(268px, calc(100vw - 2.2rem));
+        min-height: auto;
     }
 
     .filters-list {

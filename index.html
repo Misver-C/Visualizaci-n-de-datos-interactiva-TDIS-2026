@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Barrio de San Nicolás — Visualización 3D Interactiva</title>
+    <title>Bandas perceptivas - Visualización</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -11,14 +11,14 @@
 </head>
 <body>
     <!-- Lienzo 3D principal -->
-    <main id="scene-container" aria-label="Escena 3D interactiva del Barrio de San Nicolás"></main>
+    <main id="scene-container" aria-label="Bandas perceptivas"></main>
 
     <!-- Capa de interfaz superpuesta (no interfiere con el raycasting 3D) -->
     <div class="ui-overlay" id="ui-overlay">
         <!-- Botón flotante superior centrado para alternar entre modelos 3D -->
         <div class="top-center-ModelSwitch">
             <button type="button" class="model-switch-btn" id="model-switch-btn" aria-label="Alternar modelo 3D">
-                <span class="model-switch-label" id="model-switch-label">Modelo de Valparaíso</span>
+                <span class="model-switch-label" id="model-switch-label">Ver Valparaíso</span>
             </button>
         </div>
 
@@ -30,26 +30,26 @@
             </header>
 
             <section class="chromatic-filters" aria-label="Filtros por categoría cromática">
-                <span class="filters-heading">Categorías cromáticas</span>
+                <span class="filters-heading">Dificultad del tránsito</span>
                 <div class="filters-list" role="group" aria-label="Activar o desactivar categorías por color">
                     <label class="filter-toggle" data-category="green">
                         <input type="checkbox" id="filter-green" value="green" checked>
                         <span class="filter-indicator indicator-green" aria-hidden="true"></span>
-                        <span class="filter-name">Verde</span>
+                        <span class="filter-name">Fácil y tranquila</span>
                         <span class="filter-switch" aria-hidden="true"></span>
                     </label>
 
                     <label class="filter-toggle" data-category="yellow">
                         <input type="checkbox" id="filter-yellow" value="yellow" checked>
                         <span class="filter-indicator indicator-yellow" aria-hidden="true"></span>
-                        <span class="filter-name">Amarillo</span>
+                        <span class="filter-name">Riesgo moderado</span>
                         <span class="filter-switch" aria-hidden="true"></span>
                     </label>
 
                     <label class="filter-toggle" data-category="red">
                         <input type="checkbox" id="filter-red" value="red" checked>
                         <span class="filter-indicator indicator-red" aria-hidden="true"></span>
-                        <span class="filter-name">Rojo</span>
+                        <span class="filter-name">Difícil y peligrosa</span>
                         <span class="filter-switch" aria-hidden="true"></span>
                     </label>
                 </div>
@@ -61,10 +61,6 @@
             <header class="panel-header">
                 <div class="panel-header-top">
                     <div class="panel-title-wrap">
-                        <div class="panel-section-badge" id="panel-active-tab-badge" data-active-tab="informacion">
-                            <span class="badge-dot" aria-hidden="true"></span>
-                            <span id="panel-active-tab-label">Información</span>
-                        </div>
                         <h2 class="panel-street-name" id="panel-street-name">—</h2>
                     </div>
                     <button type="button" class="panel-close-btn" id="panel-close-btn" aria-label="Cerrar panel de información" title="Cerrar (Esc)">
@@ -86,12 +82,12 @@
             <div class="panel-scroll-body" id="panel-scroll-body">
                 <!-- Sección 1: Datos cuantificables -->
                 <section class="panel-section" aria-labelledby="section-stats-title">
-                    <h3 class="section-title" id="section-stats-title">Participación y dificultad</h3>
+                    <h3 class="section-title" id="section-stats-title">Datos de riesgo</h3>
                     <div class="stats-rows" id="panel-difficulty-stats"></div>
                 </section>
 
                 <section class="panel-section" aria-labelledby="section-urban-title">
-                    <h3 class="section-title" id="section-urban-title">Aspectos urbanos</h3>
+                    <h3 class="section-title" id="section-urban-title">Observaciones físicas y sensoriales</h3>
                     <div class="stats-rows" id="panel-urban-stats"></div>
                 </section>
 
@@ -116,7 +112,7 @@
                     <div class="comments-block comments-block-pos" id="panel-comments-mixed-wrap" style="display: none;">
                         <h3 class="section-title" id="section-comments-mix-title">
                             <span class="title-dot dot-mix" aria-hidden="true"></span>
-                            Testimonios mixtos y contexto del barrio
+                            Comentarios medios
                         </h3>
                         <div class="comments-list" id="panel-comments-mixed"></div>
                     </div>
@@ -125,12 +121,12 @@
                 <!-- Sección 3: Datos secundarios (Otros aspectos y Emociones) -->
                 <section class="panel-section panel-section-secondary" aria-labelledby="section-aspects-title">
                     <div class="secondary-group">
-                        <h4 class="secondary-title" id="section-aspects-title">Otros aspectos mencionados</h4>
+                        <h4 class="secondary-title" id="section-aspects-title">Comentarios</h4>
                         <div class="tags-container" id="panel-other-aspects"></div>
                     </div>
 
                     <div class="secondary-group">
-                        <h4 class="secondary-title" id="section-emotions-title">Emociones percibidas</h4>
+                        <h4 class="secondary-title" id="section-emotions-title">Emociones</h4>
                         <div class="tags-container" id="panel-emotions"></div>
                     </div>
                 </section>

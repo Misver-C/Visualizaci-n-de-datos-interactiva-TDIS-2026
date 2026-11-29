@@ -19,19 +19,54 @@ const SCENE_CONFIG = {
         recuadroInnerSize: 4.5,
         recuadroDepth: -0.18,
         recuadroDarkColor: 0x0b0d0f,
-        recuadroMidColor: 0x202320
+        recuadroMidColor: 0x202320,
+        infinitePlane: {
+            expansionMultiplier: 2.15,
+            majorGridStep: 10.0,
+            minorGridSubdivisions: 4,
+            surfaceColor: 0x151715,
+            valparaisoSurfaceColor: 0x171515,
+            majorLineColor: 0x565d68,
+            minorLineColor: 0x33373e,
+            axisLineColor: 0x68707e,
+            coreOpacity: 0.96,
+            majorLineOpacity: 0.36,
+            minorLineOpacity: 0.17,
+            fadeStartFactor: 0.66,
+            surfaceFadeEndFactor: 1.30,
+            fadeEndFactor: 1.50
+        }
+    },
+    background: {
+        modelBaseColors: {
+            "buenos-aires": "#212420",
+            "valparaiso": "#242020"
+        },
+        pixelCellSizePx: 10.0,
+        bandWidthRatio: 1.0 / 12.0, // ~1/12 del ancho de la pantalla
+        colorTransitionSpeed: 2.4,
+        ambientContrast: 0.14,
+        bandLightBoost: 0.42,
+        bandDarkDrop: 0.28
     },
     camera: {
         fov: 42,
         near: 0.1,
         far: 500,
         initialRadius: 66,
-        minRadius: 34,
+        minRadius: 22,
         maxRadius: 115,
-        initialPolarAngle: 0.86, // Ángulo picado
+        initialPolarAngle: 0.86, // Ángulo picado general
         initialAzimuthAngle: 0.50,
         minPolarAngle: 0.28,
         maxPolarAngle: 1.36,
+        focusPolarAngle: 1.12,   // Perspectiva tipo isométrica para apreciar la montaña elevada y sus capas secundarias
+        focusBaseRadius: 27.0,
+        focusLengthRadiusFactor: 0.34,
+        focusElevationRadiusFactor: 0.36,
+        focusMinRadius: 34.0,
+        focusMaxRadius: 48.0,
+        pivotDampingFactor: 7.5,
         autoRotateSpeed: 0.095,
         pauseDecelSpeed: 6.0,
         resumeAccelSpeed: 2.2,
@@ -45,25 +80,133 @@ const SCENE_CONFIG = {
         thickness: 0.24,
         minPrincipalHeight: 0.20,
         maxPrincipalHeight: 1.06,
-        maxElevation: 5.2,
-        minHoverElevation: 4.8,
-        maxHoverElevation: 6.4,
+        maxElevation: 12.0,
+        minHoverElevation: 8.4,
+        maxHoverElevation: 15.6,
+        mountainCrestVolumeBoost: 0.30,
         maxSecondaryBands: 9,
-        secondaryThicknessMax: 0.16,
-        secondaryThicknessMin: 0.12,
+        secondaryThicknessMax: 0.20,
+        secondaryThicknessMin: 0.13,
+        secondarySlotFillRatio: 0.35,
+        secondaryTopMarginRatio: 0.085,
+        secondaryBottomMarginRatio: 0.070,
         secondaryWidthRatio: 0.90,
-        secondaryFloorClearance: 0.05,
-        animationSpeed: 6.8,
-        returnDuration: 1.0,
+        secondaryFloorClearance: 0.16,
+        animationSpeed: 6.2,
+        returnDuration: 1.05,
         maxLateralOffset: 1.4,
         lateralSensitivity: 0.42,
         lengthSegments: 96,
-        hitboxWidthRatio: 0.86,
+        hitboxSegments: 36,
+        hitboxWidthRatio: 0.90,
+        hoverExitGraceDuration: 0.11,
         filterTransitionSpeed: 3.4,
-        silhouetteColor: 0x252830
+        silhouetteColor: 0x252830,
+        selectionGlow: {
+            hoveredSelectedRelief: 0.11,
+            idleSelectedRelief: 0.04,
+            hslLightnessBase: 0.015,
+            hslLightnessPulse: 0.038,
+            hslSaturationBoost: 0.025,
+            auraBase: 0.13,
+            auraPulse: 0.11,
+            materialEmissiveScale: 0.34,
+            clickFlashMaxOpacity: 0.56
+        },
+        waveAnimation: {
+            enabled: true,
+            minDisplacementFloorOffset: 0.0,
+            maxGlobalAmplitudeLimit: 0.72,
+            hoverWaveRetention: 0.38,
+            categories: {
+                // Verde: oleaje suave, tranquilo y de baja intensidad
+                green: {
+                    motionStyle: "wave",
+                    minAmplitude: 0.045,
+                    maxAmplitude: 0.118,
+                    minSpeed: 1.35,
+                    maxSpeed: 1.98,
+                    waveNumber: 1.45,
+                    sharpness: 0.14,
+                    countExponent: 0.82
+                },
+                // Amarillo: oleaje moderado y ligeramente más lento que el rojo
+                yellow: {
+                    motionStyle: "wave",
+                    minAmplitude: 0.165,
+                    maxAmplitude: 0.355,
+                    minSpeed: 2.25,
+                    maxSpeed: 3.28,
+                    waveNumber: 1.95,
+                    sharpness: 0.34,
+                    countExponent: 0.86
+                },
+                // Rojo: recupera su movimiento ondulatorio original, más intenso, amplio y dinámico
+                red: {
+                    motionStyle: "wave",
+                    minAmplitude: 0.315,
+                    maxAmplitude: 0.675,
+                    minSpeed: 3.55,
+                    maxSpeed: 5.35,
+                    waveNumber: 2.40,
+                    sharpness: 0.58,
+                    countExponent: 0.88
+                }
+            },
+            // 3.3 y 3.4. Parámetros independientes de micro-oscilación horizontal para bandas rojas
+            redHorizontalMicroOscillation: {
+                enabled: true,
+                minAmplitude: 0.022,
+                maxAmplitude: 0.115,
+                minFrequency: 4.85,
+                maxFrequency: 7.45,
+                spatialWaveNumber: 2.15,
+                secondaryFreqRatio: 1.618,
+                secondaryAmpRatio: 0.35,
+                hoverRetention: 0.45,
+                countExponent: 0.88
+            },
+            // 3.5, 3.6 y 3.7. Configuración de la estela doble translúcida vinculada al movimiento real de bandas rojas
+            // (Velocidad reducida para un seguimiento más controlado, fluido y sutil — Sección 1)
+            redDualTrails: {
+                enabled: true,
+                trail1: {
+                    timeDelay: 0.19,
+                    phaseSpeedScale: 0.56,
+                    trajectoryGain: 0.72,
+                    minVerticalLift: 0.08,
+                    maxVerticalLift: 0.19,
+                    lateralSpread: 0.055,
+                    widthScale: 1.03,
+                    thicknessScale: 0.86,
+                    lightnessOffset: 0.11,
+                    saturationOffset: -0.04,
+                    minOpacity: 0.15,
+                    maxOpacity: 0.26,
+                    lerpRate: 5.2,
+                    vertexFollowRate: 4.6
+                },
+                trail2: {
+                    timeDelay: 0.40,
+                    phaseSpeedScale: 0.42,
+                    trajectoryGain: 1.15,
+                    minVerticalLift: 0.16,
+                    maxVerticalLift: 0.34,
+                    lateralSpread: -0.095,
+                    widthScale: 1.06,
+                    thicknessScale: 0.74,
+                    lightnessOffset: 0.19,
+                    saturationOffset: -0.08,
+                    minOpacity: 0.075,
+                    maxOpacity: 0.14,
+                    lerpRate: 2.9,
+                    vertexFollowRate: 2.6
+                }
+            }
+        }
     },
     chromatic: {
-        minNormalizedIntensity: 0.24,
+        minNormalizedIntensity: 0.44,
         maxNormalizedIntensity: 1.00,
         singleColorScaleMax: 9,
         baseHex: {
@@ -74,24 +217,24 @@ const SCENE_CONFIG = {
         categories: {
             green: {
                 hue: 144 / 360,
-                minSat: 0.44,
-                maxSat: 0.80,
-                minLight: 0.34,
-                maxLight: 0.54
+                minSat: 0.66,
+                maxSat: 0.84,
+                minLight: 0.42,
+                maxLight: 0.51
             },
             yellow: {
                 hue: 43 / 360,
-                minSat: 0.58,
-                maxSat: 0.90,
-                minLight: 0.40,
-                maxLight: 0.58
+                minSat: 0.76,
+                maxSat: 0.92,
+                minLight: 0.47,
+                maxLight: 0.55
             },
             red: {
                 hue: 7 / 360,
-                minSat: 0.54,
-                maxSat: 0.84,
-                minLight: 0.38,
-                maxLight: 0.54
+                minSat: 0.72,
+                maxSat: 0.88,
+                minLight: 0.45,
+                maxLight: 0.55
             }
         }
     },
@@ -559,7 +702,7 @@ const VALPARAISO_RAW_RECORDS = [
     {
         id: "valpo-banda-prat-sotomayor",
         type: "horizontal",
-        name: "Prat y Sotomayor",
+        name: "Prat",
         labelText: "Prat",
         green: 6,
         yellow: 4,
@@ -569,7 +712,7 @@ const VALPARAISO_RAW_RECORDS = [
     {
         id: "valpo-banda-prat-sotomayor-serrano",
         type: "horizontal",
-        name: "Prat, Sotomayor y Serrano",
+        name: "Prat",
         labelText: "Sotomayor",
         green: 3,
         yellow: 0,
@@ -1632,7 +1775,7 @@ function computeGlobalBandTotalScale(recordSets = [BUENOS_AIRES_RAW_RECORDS, VAL
 
 /**
  * Calcula la altura física estable de la banda principal (en reposo y durante el hover)
- * y su elevación máxima en hover proporcionalmente al total real de respuestas de la calle.
+ * y su elevación máxima tipo montaña en hover/selección proporcionalmente al total real de respuestas de la calle.
  * Es completamente independiente del límite de 9 bandas secundarias.
  */
 function computePrincipalBandHeight(totalResponses, totalScale = null) {
@@ -1651,7 +1794,7 @@ function computePrincipalBandHeight(totalResponses, totalScale = null) {
         : 0;
 
     // Escala proporcional suavizada para conservar diferencias claras entre pocas y muchas respuestas
-    const heightCurve = Math.pow(normalizedTotal, 0.92);
+    const heightCurve = Math.pow(normalizedTotal, 0.88);
     const principalHeight = THREE.MathUtils.lerp(minPrincipalHeight, maxPrincipalHeight, heightCurve);
     const hoverElevation = THREE.MathUtils.lerp(minHoverElevation, maxHoverElevation, heightCurve);
 
@@ -1724,27 +1867,355 @@ function getBaseCategoryReferenceColor(categoryKey) {
 }
 
 /**
- * Escala de intensidad de 1 a 9 cuando una banda tiene respuestas de UN SOLO color (Sección 7).
- * - Nivel 1 (1 respuesta): color claro con mayor presencia de blanco.
- * - Niveles 2..8: transición progresiva y suave hacia el tono base.
- * - Nivel 9 (9 o más respuestas): color más saturado, intenso y cercano al tono base.
+ * Calcula las escalas globales de respuestas dominantes por categoría ('green', 'yellow', 'red')
+ * entre ambos modelos para normalizar proporcionalmente la animación ondulatoria sin valores manuales.
+ */
+function computeGlobalDominantCategoryScale(recordSets = [BUENOS_AIRES_RAW_RECORDS, VALPARAISO_RAW_RECORDS]) {
+    const scaleByCat = {
+        green: { min: Infinity, max: -Infinity },
+        yellow: { min: Infinity, max: -Infinity },
+        red: { min: Infinity, max: -Infinity }
+    };
+
+    recordSets.forEach((records) => {
+        (records || []).forEach((rec) => {
+            if (rec.type !== "horizontal" && rec.type !== "vertical") return;
+            const g = Math.max(0, Number(rec.green) || 0);
+            const y = Math.max(0, Number(rec.yellow) || 0);
+            const r = Math.max(0, Number(rec.red) || 0);
+            if (g > 0) {
+                if (g < scaleByCat.green.min) scaleByCat.green.min = g;
+                if (g > scaleByCat.green.max) scaleByCat.green.max = g;
+            }
+            if (y > 0) {
+                if (y < scaleByCat.yellow.min) scaleByCat.yellow.min = y;
+                if (y > scaleByCat.yellow.max) scaleByCat.yellow.max = y;
+            }
+            if (r > 0) {
+                if (r < scaleByCat.red.min) scaleByCat.red.min = r;
+                if (r > scaleByCat.red.max) scaleByCat.red.max = r;
+            }
+        });
+    });
+
+    ["green", "yellow", "red"].forEach((key) => {
+        if (!Number.isFinite(scaleByCat[key].min)) scaleByCat[key].min = 1;
+        if (!Number.isFinite(scaleByCat[key].max) || scaleByCat[key].max <= scaleByCat[key].min) {
+            scaleByCat[key].max = Math.max(10, scaleByCat[key].min + 1);
+        }
+    });
+
+    return scaleByCat;
+}
+
+/**
+ * Determina el color predominante ('red' | 'yellow' | 'green') de una banda a partir de sus conteos reales.
+ */
+function determineBandPredominantColor(counts) {
+    const green = Math.max(0, Number(counts.green) || 0);
+    const yellow = Math.max(0, Number(counts.yellow) || 0);
+    const red = Math.max(0, Number(counts.red) || 0);
+    const maxCount = Math.max(green, yellow, red);
+
+    const dominantKeys = [];
+    if (green === maxCount && maxCount > 0) dominantKeys.push("green");
+    if (yellow === maxCount && maxCount > 0) dominantKeys.push("yellow");
+    if (red === maxCount && maxCount > 0) dominantKeys.push("red");
+
+    let predominantCategory = "Mixta";
+    let primaryCategoryKey = "green";
+
+    if (dominantKeys.length === 1) {
+        primaryCategoryKey = dominantKeys[0];
+        predominantCategory =
+            primaryCategoryKey === "green"
+                ? "Verde"
+                : (primaryCategoryKey === "yellow" ? "Amarillo" : "Rojo");
+    } else if (dominantKeys.length > 1) {
+        // En caso de empate exacto entre dos colores dominantes, conservar dominantKeys
+        // y elegir como referencia primaria el de mayor actividad para desempate interno
+        if (dominantKeys.includes("red")) primaryCategoryKey = "red";
+        else if (dominantKeys.includes("yellow")) primaryCategoryKey = "yellow";
+        else primaryCategoryKey = "green";
+    }
+
+    return {
+        dominantKeys,
+        primaryCategoryKey,
+        predominantCategory,
+        isTied: dominantKeys.length > 1
+    };
+}
+
+/**
+ * Obtiene la cantidad de respuestas correspondientes al color predominante de una banda.
+ */
+function getPredominantColorResponseCount(counts) {
+    const green = Math.max(0, Number(counts.green) || 0);
+    const yellow = Math.max(0, Number(counts.yellow) || 0);
+    const red = Math.max(0, Number(counts.red) || 0);
+    return Math.max(green, yellow, red);
+}
+
+/**
+ * Calcula la amplitud vertical de la animación ondulatoria según el color predominante
+ * y la cantidad de respuestas de dicho color predominante (Secciones 2.2, 2.3 y 2.4).
+ */
+function computeBandWaveAmplitude(counts, dominantScale = null) {
+    const scale = dominantScale || computeGlobalDominantCategoryScale();
+    const waveCfg = SCENE_CONFIG.bandDefaults.waveAnimation;
+    const { dominantKeys } = determineBandPredominantColor(counts);
+    const dominantCount = getPredominantColorResponseCount(counts);
+
+    if (dominantCount <= 0 || dominantKeys.length === 0) {
+        return {
+            amplitude: 0,
+            normalizedDominantCount: 0,
+            dominantCount: 0
+        };
+    }
+
+    let amplitudeSum = 0;
+    let normCountSum = 0;
+
+    dominantKeys.forEach((catKey) => {
+        const catWave = waveCfg.categories[catKey] || waveCfg.categories.green;
+        const catScale = scale[catKey] || { min: 1, max: 20 };
+        const span = Math.max(1, catScale.max - catScale.min);
+        const linearNorm = THREE.MathUtils.clamp((dominantCount - catScale.min) / span, 0, 1);
+        const shapedNorm = Math.pow(linearNorm, catWave.countExponent || 0.85);
+        const catAmp = THREE.MathUtils.lerp(catWave.minAmplitude, catWave.maxAmplitude, shapedNorm);
+
+        amplitudeSum += catAmp;
+        normCountSum += linearNorm;
+    });
+
+    const rawAmplitude = amplitudeSum / dominantKeys.length;
+    const clampedAmplitude = THREE.MathUtils.clamp(
+        rawAmplitude,
+        0,
+        waveCfg.maxGlobalAmplitudeLimit || 0.72
+    );
+
+    return {
+        amplitude: Number(clampedAmplitude.toFixed(4)),
+        normalizedDominantCount: Number((normCountSum / dominantKeys.length).toFixed(4)),
+        dominantCount
+    };
+}
+
+/**
+ * Calcula la velocidad de oscilación, número de onda longitudinal, variación de fase
+ * y perfil de suavidad/brusquedad de cada banda a partir de sus datos reales (Sección 2.4).
+ */
+function computeBandWaveSpeedAndProfile(counts, dominantScale = null, seedRecord = {}) {
+    const scale = dominantScale || computeGlobalDominantCategoryScale();
+    const waveCfg = SCENE_CONFIG.bandDefaults.waveAnimation;
+    const { dominantKeys, primaryCategoryKey, predominantCategory } = determineBandPredominantColor(counts);
+    const dominantCount = getPredominantColorResponseCount(counts);
+
+    if (dominantCount <= 0 || dominantKeys.length === 0) {
+        return {
+            motionStyle: "wave",
+            tremorWeight: 0.0,
+            lateralTremorRatio: 0.0,
+            speed: 1.0,
+            waveNumber: 1.0,
+            sharpness: 0.0,
+            phaseOffset: 0.0,
+            secondaryPhaseOffset: 0.0,
+            tertiaryPhaseOffset: 0.0,
+            primaryCategoryKey,
+            predominantCategory
+        };
+    }
+
+    let speedSum = 0;
+    let waveNumberSum = 0;
+    let sharpnessSum = 0;
+    let tremorWeightSum = 0;
+    let lateralTremorRatioSum = 0;
+
+    dominantKeys.forEach((catKey) => {
+        const catWave = waveCfg.categories[catKey] || waveCfg.categories.green;
+        const catScale = scale[catKey] || { min: 1, max: 20 };
+        const span = Math.max(1, catScale.max - catScale.min);
+        const linearNorm = THREE.MathUtils.clamp((dominantCount - catScale.min) / span, 0, 1);
+        const shapedNorm = Math.pow(linearNorm, catWave.countExponent || 0.85);
+
+        speedSum += THREE.MathUtils.lerp(catWave.minSpeed, catWave.maxSpeed, shapedNorm);
+        waveNumberSum += catWave.waveNumber;
+        sharpnessSum += THREE.MathUtils.lerp(catWave.sharpness * 0.78, catWave.sharpness, shapedNorm);
+        tremorWeightSum += catWave.motionStyle === "tremor" ? 1.0 : 0.0;
+        lateralTremorRatioSum += catWave.lateralTremorRatio || 0.0;
+    });
+
+    const kCount = dominantKeys.length;
+    const speed = Number((speedSum / kCount).toFixed(4));
+    const waveNumber = Number((waveNumberSum / kCount).toFixed(4));
+    const sharpness = Number(THREE.MathUtils.clamp(sharpnessSum / kCount, 0, 0.88).toFixed(4));
+    const tremorWeight = Number((tremorWeightSum / kCount).toFixed(4));
+    const lateralTremorRatio = Number((lateralTremorRatioSum / kCount).toFixed(4));
+    const motionStyle = tremorWeight >= 0.5 ? "tremor" : "wave";
+
+    // Desfase determinista derivado del identificador y coordenadas de la banda para evitar sincronización rígida
+    const idStr = String(seedRecord.id || seedRecord.name || "");
+    let hash = 0;
+    for (let i = 0; i < idStr.length; i++) {
+        hash = ((hash << 5) - hash + idStr.charCodeAt(i)) | 0;
+    }
+    const geomX = (seedRecord.customGeom && seedRecord.customGeom.x) || (seedRecord.colIndex || 0) * 7.3;
+    const geomZ = (seedRecord.customGeom && seedRecord.customGeom.z) || (seedRecord.rowIndex || 0) * 9.1;
+    const phaseOffset = Number(
+        (((Math.abs(hash) % 360) * (Math.PI / 180)) + geomX * 0.37 + geomZ * 0.53).toFixed(4)
+    );
+    const secondaryPhaseOffset = Number((phaseOffset * 1.618 + 1.13).toFixed(4));
+    const tertiaryPhaseOffset = Number((phaseOffset * 2.414 + 2.71).toFixed(4));
+
+    return {
+        motionStyle,
+        tremorWeight,
+        lateralTremorRatio,
+        speed,
+        waveNumber,
+        sharpness,
+        phaseOffset,
+        secondaryPhaseOffset,
+        tertiaryPhaseOffset,
+        primaryCategoryKey,
+        predominantCategory
+    };
+}
+
+/**
+ * Calcula de forma independiente los parámetros de micro-oscilación horizontal para bandas
+ * con predominancia roja, escalando proporcionalmente según la cantidad de respuestas rojas (Secciones 3.3 y 3.4).
+ */
+function computeBandHorizontalMicroOscillationParams(counts, dominantScale = null, seedRecord = {}) {
+    const scale = dominantScale || computeGlobalDominantCategoryScale();
+    const waveCfg = SCENE_CONFIG.bandDefaults.waveAnimation;
+    const microCfg = (waveCfg && waveCfg.redHorizontalMicroOscillation) || {};
+    const { dominantKeys, primaryCategoryKey } = determineBandPredominantColor(counts);
+    const dominantCount = getPredominantColorResponseCount(counts);
+
+    // Aplicable exclusivamente cuando el rojo es el color predominante
+    const isRedPredominant = primaryCategoryKey === "red" && dominantKeys.length === 1 && dominantCount > 0;
+    if (!isRedPredominant || !microCfg.enabled) {
+        return {
+            enabled: false,
+            amplitude: 0.0,
+            frequency: 0.0,
+            spatialWaveNumber: microCfg.spatialWaveNumber || 2.15,
+            secondaryFreqRatio: microCfg.secondaryFreqRatio || 1.618,
+            secondaryAmpRatio: microCfg.secondaryAmpRatio || 0.35,
+            hoverRetention: microCfg.hoverRetention || 0.45,
+            normalizedRedIntensity: 0.0,
+            phaseOffset1: 0.0,
+            phaseOffset2: 0.0
+        };
+    }
+
+    const redScale = scale.red || { min: 1, max: 20 };
+    const span = Math.max(1, redScale.max - redScale.min);
+    const linearNorm = THREE.MathUtils.clamp((dominantCount - redScale.min) / span, 0, 1);
+    const shapedNorm = Math.pow(linearNorm, microCfg.countExponent || 0.88);
+
+    const amplitude = Number(
+        THREE.MathUtils.lerp(microCfg.minAmplitude || 0.022, microCfg.maxAmplitude || 0.115, shapedNorm).toFixed(4)
+    );
+    const frequency = Number(
+        THREE.MathUtils.lerp(microCfg.minFrequency || 4.85, microCfg.maxFrequency || 7.45, shapedNorm).toFixed(4)
+    );
+
+    const idStr = String(seedRecord.id || seedRecord.name || "");
+    let hash = 0;
+    for (let i = 0; i < idStr.length; i++) {
+        hash = ((hash << 5) - hash + idStr.charCodeAt(i)) | 0;
+    }
+    const geomX = (seedRecord.customGeom && seedRecord.customGeom.x) || (seedRecord.colIndex || 0) * 6.7;
+    const geomZ = (seedRecord.customGeom && seedRecord.customGeom.z) || (seedRecord.rowIndex || 0) * 8.3;
+    const phaseOffset1 = Number((((Math.abs(hash) % 360) * (Math.PI / 180)) + geomX * 0.61 - geomZ * 0.43 + 0.78).toFixed(4));
+    const phaseOffset2 = Number((phaseOffset1 * 1.732 + 2.09).toFixed(4));
+
+    return {
+        enabled: true,
+        amplitude,
+        frequency,
+        spatialWaveNumber: microCfg.spatialWaveNumber || 2.15,
+        secondaryFreqRatio: microCfg.secondaryFreqRatio || 1.618,
+        secondaryAmpRatio: microCfg.secondaryAmpRatio || 0.35,
+        hoverRetention: microCfg.hoverRetention || 0.45,
+        normalizedRedIntensity: Number(shapedNorm.toFixed(4)),
+        phaseOffset1,
+        phaseOffset2
+    };
+}
+
+/**
+ * Integra todos los parámetros configurables de la animación ondulatoria vertical,
+ * micro-oscilaciones horizontales y estelas dobles de una banda (Secciones 2 y 3).
+ */
+function computeBandWaveParameters(counts, dominantScale = null, seedRecord = {}) {
+    const waveCfg = SCENE_CONFIG.bandDefaults.waveAnimation;
+    const ampInfo = computeBandWaveAmplitude(counts, dominantScale);
+    const profileInfo = computeBandWaveSpeedAndProfile(counts, dominantScale, seedRecord);
+    const horizontalMicroOscillation = computeBandHorizontalMicroOscillationParams(counts, dominantScale, seedRecord);
+
+    const minDisplacement = waveCfg.minDisplacementFloorOffset || 0.0;
+    const maxDisplacement = Number(
+        Math.min(waveCfg.maxGlobalAmplitudeLimit || 0.72, minDisplacement + ampInfo.amplitude).toFixed(4)
+    );
+
+    const hasRedDualTrails =
+        Boolean(waveCfg.redDualTrails && waveCfg.redDualTrails.enabled) &&
+        profileInfo.primaryCategoryKey === "red" &&
+        profileInfo.predominantCategory === "Rojo";
+
+    return {
+        motionStyle: "wave",
+        predominantCategory: profileInfo.predominantCategory,
+        primaryCategoryKey: profileInfo.primaryCategoryKey,
+        dominantCount: ampInfo.dominantCount,
+        normalizedDominantCount: ampInfo.normalizedDominantCount,
+        amplitude: ampInfo.amplitude,
+        speed: profileInfo.speed,
+        waveNumber: profileInfo.waveNumber,
+        sharpness: profileInfo.sharpness,
+        phaseOffset: profileInfo.phaseOffset,
+        secondaryPhaseOffset: profileInfo.secondaryPhaseOffset,
+        tertiaryPhaseOffset: profileInfo.tertiaryPhaseOffset,
+        minDisplacement,
+        maxDisplacement,
+        horizontalMicroOscillation,
+        hasRedDualTrails
+    };
+}
+
+/**
+ * Escala de intensidad de 1 a 9 cuando una banda tiene respuestas de UN SOLO color (Sección 4 y 7).
+ * Ajustada para que las bandas con pocas respuestas (niveles 1 a 3, como Almirante Muñoz o Sotomayor)
+ * conserven una presencia tonal clara e identidad cromática nítida sin verse excesivamente blanquecinas.
  */
 function computeSingleColorIntensity(categoryKey, count) {
     const maxScale = SCENE_CONFIG.chromatic.singleColorScaleMax || 9;
     const safeCount = Math.max(1, Number(count) || 1);
     const clampedLevel = THREE.MathUtils.clamp(safeCount, 1, maxScale);
     const linearT = (clampedLevel - 1) / Math.max(1, maxScale - 1);
-    const smoothT = Math.pow(linearT, 0.86);
+    const smoothT = Math.pow(linearT, 0.72);
 
     const baseColor = getBaseCategoryReferenceColor(categoryKey);
     const baseHSL = { h: 0, s: 0, l: 0 };
     baseColor.getHSL(baseHSL);
 
-    // Nivel 1: alta luminosidad (blanquecino con identidad de matiz clara) -> Nivel 9: tono base intenso
-    const lightAtLevel1 = categoryKey === "yellow" ? 0.86 : 0.84;
-    const satAtLevel1 = categoryKey === "yellow" ? 0.56 : 0.48;
-    const targetSat = THREE.MathUtils.lerp(satAtLevel1, Math.max(0.80, baseHSL.s), smoothT);
-    const targetLight = THREE.MathUtils.lerp(lightAtLevel1, THREE.MathUtils.clamp(baseHSL.l, 0.48, 0.55), smoothT);
+    // Nivel 1: tono ligeramente más luminoso pero con saturación firme y cuerpo cromático claro -> Nivel 9: tono base intenso
+    const catCfg = SCENE_CONFIG.chromatic.categories[categoryKey];
+    const lightAtLevel1 = catCfg ? catCfg.maxLight : (categoryKey === "yellow" ? 0.55 : 0.53);
+    const lightAtLevel9 = catCfg ? catCfg.minLight : 0.44;
+    const satAtLevel1 = catCfg ? catCfg.minSat : 0.68;
+    const satAtLevel9 = catCfg ? Math.max(catCfg.maxSat, baseHSL.s) : 0.86;
+
+    const targetSat = THREE.MathUtils.lerp(satAtLevel1, satAtLevel9, smoothT);
+    const targetLight = THREE.MathUtils.lerp(lightAtLevel1, lightAtLevel9, smoothT);
 
     const resultColor = new THREE.Color();
     resultColor.setHSL(baseHSL.h, targetSat, targetLight);
@@ -1762,11 +2233,57 @@ function computeSingleColorIntensity(categoryKey, count) {
 }
 
 /**
+ * Ajusta la saturación y luminosidad perceptual de mezclas cromáticas con pocas respuestas
+ * para evitar colores blanquecinos o lavados (Sección 4: Almirante Muñoz, Sotomayor, Serrano y Prat).
+ */
+function adjustLowResponseChromaticIntensity(mixedColor, counts, clampedTotalLevel) {
+    const hsl = { h: 0, s: 0, l: 0 };
+    mixedColor.getHSL(hsl);
+
+    const green = Math.max(0, Number(counts.green) || 0);
+    const yellow = Math.max(0, Number(counts.yellow) || 0);
+    const red = Math.max(0, Number(counts.red) || 0);
+    const total = Math.max(1, green + yellow + red);
+
+    // Las tonalidades verde-amarillentas (chartreuse/lima: hue 0.12..0.44) tienen alta luminancia
+    // relativa en sRGB; controlar su luminosidad evita que se perciban blanquecinas bajo las luces 3D
+    const isWarmGreenYellowHue = hsl.h >= 0.11 && hsl.h <= 0.44;
+    const maxAllowedLight = isWarmGreenYellowHue ? 0.47 : 0.51;
+    const minAllowedLight = isWarmGreenYellowHue ? 0.40 : 0.43;
+
+    const levelNorm = (THREE.MathUtils.clamp(clampedTotalLevel, 1, 9) - 1) / 8;
+    const targetLightBand = THREE.MathUtils.lerp(maxAllowedLight, minAllowedLight, levelNorm * 0.65);
+
+    const finalSat = THREE.MathUtils.clamp(
+        Math.max(hsl.s, isWarmGreenYellowHue ? 0.74 : 0.70),
+        0.70,
+        0.90
+    );
+    const finalLight = THREE.MathUtils.clamp(
+        THREE.MathUtils.lerp(hsl.l, targetLightBand, 0.72),
+        minAllowedLight,
+        maxAllowedLight
+    );
+
+    // Si coexisten verde y rojo con predominio claro o empate verde-amarillo (ej. Sotomayor 1 y 2),
+    // asegurar que la cancelación del eje a en OKLab no desplace el matiz hacia un tono pálido indefinido
+    let finalHue = hsl.h;
+    if (green > 0 && red > 0 && green >= red) {
+        const greenYellowRatio = yellow / Math.max(1, green + yellow);
+        const idealGreenYellowHue = THREE.MathUtils.lerp(144 / 360, 56 / 360, greenYellowRatio);
+        finalHue = THREE.MathUtils.lerp(hsl.h, idealGreenYellowHue, 0.45);
+    }
+
+    mixedColor.setHSL(finalHue, finalSat, finalLight);
+    return mixedColor;
+}
+
+/**
  * Calcula el color representativo de la banda principal a partir de la composición
- * completa de respuestas verdes, amarillas y rojas (Secciones 6 y 7).
+ * completa de respuestas verdes, amarillas y rojas (Secciones 4, 6 y 7).
  * - Si solo existe 1 color con respuestas > 0: aplica la escala de intensidad 1 a 9.
  * - Si existen 2 o 3 colores: realiza una mezcla cromática proporcional y perceptualmente
- *   equilibrada en OKLab con preservación de croma y luminosidad.
+ *   equilibrada en OKLab con preservación de croma y luminosidad controlada.
  */
 function computeProportionalChromaticMix(counts) {
     const green = Math.max(0, Number(counts.green) || 0);
@@ -1791,7 +2308,7 @@ function computeProportionalChromaticMix(counts) {
         };
     }
 
-    // Caso 1: Un único color presente -> Escala de intensidad de 1 a 9 (Sección 7)
+    // Caso 1: Un único color presente -> Escala de intensidad de 1 a 9 con presencia tonal reforzada
     if (activeEntries.length === 1) {
         const only = activeEntries[0];
         const singleResult = computeSingleColorIntensity(only.key, only.count);
@@ -1804,7 +2321,7 @@ function computeProportionalChromaticMix(counts) {
         };
     }
 
-    // Caso 2: Dos o tres colores presentes -> Mezcla cromática proporcional en OKLab + preservación perceptual (Sección 6)
+    // Caso 2: Dos o tres colores presentes -> Mezcla cromática proporcional en OKLab + preservación perceptual
     const pG = green / total;
     const pY = yellow / total;
     const pR = red / total;
@@ -1825,34 +2342,28 @@ function computeProportionalChromaticMix(counts) {
     let amix = pG * labG.a + pY * labY.a + pR * labR.a;
     let bmix = pG * labG.b + pY * labY.b + pR * labR.b;
 
-    // Preservar el croma perceptual para evitar que mezclas verde+rojo se vuelvan marrones o grisáceas
+    // Preservar el croma perceptual para evitar que mezclas verde+rojo o verde+amarillo pierdan saturación
     const rawChroma = Math.hypot(amix, bmix);
     const idealChroma = pG * chromaG + pY * chromaY + pR * chromaR;
-    const targetChroma = THREE.MathUtils.lerp(rawChroma, idealChroma, 0.74);
+    const targetChroma = THREE.MathUtils.lerp(rawChroma, idealChroma, 0.84);
 
     if (rawChroma > 0.0001) {
         const scale = targetChroma / rawChroma;
         amix *= scale;
         bmix *= scale;
     } else {
-        // Equilibrio exacto entre verde y rojo: orientar hacia el eje cálido ámbar (+b)
         amix = 0.0;
         bmix = targetChroma;
     }
 
-    const targetL = THREE.MathUtils.clamp(Lmix * 1.02, 0.66, 0.83);
+    const targetL = THREE.MathUtils.clamp(Lmix * 0.94, 0.60, 0.74);
     const srgb = oklabToSrgb(targetL, amix, bmix);
     const mixedColor = new THREE.Color(srgb.r, srgb.g, srgb.b);
 
-    // Ajuste fino en HSL para garantizar saturación viva y contraste óptimo sobre el tablero oscuro
-    const hsl = { h: 0, s: 0, l: 0 };
-    mixedColor.getHSL(hsl);
-    const finalSat = THREE.MathUtils.clamp(Math.max(hsl.s, 0.62), 0.60, 0.88);
-    const finalLight = THREE.MathUtils.clamp(hsl.l, 0.46, 0.58);
-    mixedColor.setHSL(hsl.h, finalSat, finalLight);
+    const clampedTotalLevel = THREE.MathUtils.clamp(total, 1, 9);
+    adjustLowResponseChromaticIntensity(mixedColor, { green, yellow, red }, clampedTotalLevel);
 
     const componentColors = activeEntries.map((entry) => getBaseCategoryReferenceColor(entry.key));
-    const clampedTotalLevel = THREE.MathUtils.clamp(total, 1, 9);
     const normalizedIntensity = THREE.MathUtils.lerp(
         SCENE_CONFIG.chromatic.minNormalizedIntensity,
         SCENE_CONFIG.chromatic.maxNormalizedIntensity,
@@ -2029,11 +2540,12 @@ function distributeSecondaryBands(counts, maxBands = SCENE_CONFIG.bandDefaults.m
 }
 
 class ChromaticDataEngine {
-    constructor(rawRecords, streetDetailsMap, expectedValidation, globalTotalScale = null) {
+    constructor(rawRecords, streetDetailsMap, expectedValidation, globalTotalScale = null, globalDominantScale = null) {
         this.recordsById = new Map();
         this.streetDetailsById = streetDetailsMap || {};
         this.expectedValidation = expectedValidation || null;
         this.globalTotalScale = globalTotalScale || computeGlobalBandTotalScale();
+        this.globalDominantScale = globalDominantScale || computeGlobalDominantCategoryScale();
         this.minDominantCount = 1;
         this.maxDominantCount = 18;
         this.validationSummary = null;
@@ -2078,17 +2590,12 @@ class ChromaticDataEngine {
         const pctYellow = total > 0 ? Number(((yellow / total) * 100).toFixed(1)) : 0.0;
         const pctRed = total > 0 ? Number(((red / total) * 100).toFixed(1)) : 0.0;
 
-        const maxCount = Math.max(green, yellow, red);
-        const dominantKeys = [];
-        if (green === maxCount && maxCount > 0) dominantKeys.push("green");
-        if (yellow === maxCount && maxCount > 0) dominantKeys.push("yellow");
-        if (red === maxCount && maxCount > 0) dominantKeys.push("red");
-
-        let predominantCategory = "Mixta";
-        if (dominantKeys.length === 1) {
-            const key = dominantKeys[0];
-            predominantCategory = key === "green" ? "Verde" : (key === "yellow" ? "Amarillo" : "Rojo");
-        }
+        const { dominantKeys, predominantCategory, primaryCategoryKey } = determineBandPredominantColor({
+            green,
+            yellow,
+            red
+        });
+        const maxCount = getPredominantColorResponseCount({ green, yellow, red });
 
         // 1. Mezcla cromática proporcional (2-3 colores) o escala de intensidad 1-9 (1 solo color)
         const chromaticResult = this.computeVisualColor(
@@ -2105,6 +2612,13 @@ class ChromaticDataEngine {
             SCENE_CONFIG.bandDefaults.maxSecondaryBands
         );
 
+        // 4. Parámetros de animación ondulatoria basados en el color predominante y su cantidad de respuestas
+        const waveParameters = computeBandWaveParameters(
+            { green, yellow, red },
+            this.globalDominantScale,
+            raw
+        );
+
         return {
             ...raw,
             green,
@@ -2116,6 +2630,7 @@ class ChromaticDataEngine {
             pctRed,
             dominantCount: maxCount,
             dominantKeys,
+            primaryCategoryKey,
             predominantCategory,
             normalizedIntensity: chromaticResult.normalizedIntensity,
             intensityLevel: chromaticResult.intensityLevel,
@@ -2128,6 +2643,7 @@ class ChromaticDataEngine {
             hoverElevation: heightMetrics.hoverElevation,
             normalizedTotalHeight: heightMetrics.normalizedTotal,
             secondaryDistribution,
+            waveParameters,
             details: this.streetDetailsById[raw.id] || null
         };
     }
@@ -2153,9 +2669,10 @@ class ChromaticDataEngine {
         if (colors.length === 1) return colors[0].clone();
 
         let totalW = 0;
-        let rAcc = 0;
-        let gAcc = 0;
+        let LAcc = 0;
+        let aAcc = 0;
         let bAcc = 0;
+        let chromaAcc = 0;
         let satAcc = 0;
         let lightAcc = 0;
 
@@ -2165,24 +2682,36 @@ class ChromaticDataEngine {
             const w = weights[i] !== undefined ? weights[i] : 1;
             const c = colors[i];
             c.getHSL(hslTemp);
+            const lab = srgbToOklab(c.r, c.g, c.b);
 
             totalW += w;
-            rAcc += Math.pow(c.r, 1.8) * w;
-            gAcc += Math.pow(c.g, 1.8) * w;
-            bAcc += Math.pow(c.b, 1.8) * w;
+            LAcc += lab.L * w;
+            aAcc += lab.a * w;
+            bAcc += lab.b * w;
+            chromaAcc += Math.hypot(lab.a, lab.b) * w;
             satAcc += hslTemp.s * w;
             lightAcc += hslTemp.l * w;
         }
 
-        const mixed = new THREE.Color(
-            Math.pow(rAcc / totalW, 1 / 1.8),
-            Math.pow(gAcc / totalW, 1 / 1.8),
-            Math.pow(bAcc / totalW, 1 / 1.8)
-        );
+        const Lmix = LAcc / totalW;
+        let amix = aAcc / totalW;
+        let bmix = bAcc / totalW;
+        const rawChroma = Math.hypot(amix, bmix);
+        const idealChroma = chromaAcc / totalW;
+        const targetChroma = THREE.MathUtils.lerp(rawChroma, idealChroma, 0.80);
+
+        if (rawChroma > 0.0001) {
+            const scale = targetChroma / rawChroma;
+            amix *= scale;
+            bmix *= scale;
+        }
+
+        const srgb = oklabToSrgb(THREE.MathUtils.clamp(Lmix, 0.58, 0.72), amix, bmix);
+        const mixed = new THREE.Color(srgb.r, srgb.g, srgb.b);
 
         mixed.getHSL(hslTemp);
-        const targetSat = Math.max(hslTemp.s, (satAcc / totalW) * 0.92);
-        const targetLight = THREE.MathUtils.clamp((lightAcc / totalW) * 1.04, 0.36, 0.62);
+        const targetSat = THREE.MathUtils.clamp(Math.max(hslTemp.s, (satAcc / totalW) * 0.96), 0.68, 0.90);
+        const targetLight = THREE.MathUtils.clamp(lightAcc / totalW, 0.41, 0.51);
         mixed.setHSL(hslTemp.h, targetSat, targetLight);
 
         return mixed;
@@ -2206,14 +2735,14 @@ class ChromaticDataEngine {
 
             const baseCat = SCENE_CONFIG.chromatic.categories[categoryKey];
             const sat = THREE.MathUtils.clamp(
-                THREE.MathUtils.lerp(baseCat.minSat + 0.12, Math.min(0.96, baseCat.maxSat + 0.12), comboNorm),
-                0,
-                0.96
+                THREE.MathUtils.lerp(baseCat.minSat + 0.04, Math.min(0.92, baseCat.maxSat + 0.06), comboNorm),
+                0.68,
+                0.92
             );
             const light = THREE.MathUtils.clamp(
-                THREE.MathUtils.lerp(baseCat.minLight + 0.08, Math.min(0.66, baseCat.maxLight + 0.10), comboNorm),
-                0.35,
-                0.66
+                THREE.MathUtils.lerp(baseCat.maxLight, baseCat.minLight, comboNorm),
+                0.41,
+                0.52
             );
 
             const boosted = new THREE.Color();
@@ -2636,7 +3165,9 @@ class BandLabel3D {
                 if (!band.doesPerpendicularBandIntersect(perp)) continue;
                 const perpCoord = isHorizontal ? perp.config.position.x : perp.config.position.z;
                 if (Math.abs(sampleCoord - perpCoord) <= (perp.config.width * 0.85 + this.config.textSize * 0.9)) {
-                    localSurfaceHeight = Math.max(localSurfaceHeight, perp.config.thickness);
+                    const perpSampleCoord = isHorizontal ? this.config.position.z : this.config.position.x;
+                    const perpWaveDisp = perp.getDisplacementAtCoordinate(perpSampleCoord).elevationAtPoint;
+                    localSurfaceHeight = Math.max(localSurfaceHeight, perp.config.thickness + Math.max(0, perpWaveDisp - elevationAtPoint));
                 }
             }
         }
@@ -2836,34 +3367,41 @@ class SecondaryBandStack3D {
         const { orientation, length, layerOffset = 0 } = this.band.config;
         const isHorizontal = orientation === "horizontal";
         const halfLen = length * 0.5;
-        const floorY = (SCENE_CONFIG.bandDefaults.secondaryFloorClearance || 0.05) + layerOffset;
+        const floorY = (SCENE_CONFIG.bandDefaults.secondaryFloorClearance || 0.16) + layerOffset;
 
-        const maxThick = SCENE_CONFIG.bandDefaults.secondaryThicknessMax || 0.16;
-        const minThick = SCENE_CONFIG.bandDefaults.secondaryThicknessMin || 0.12;
+        const maxThick = SCENE_CONFIG.bandDefaults.secondaryThicknessMax || 0.20;
+        const minThick = SCENE_CONFIG.bandDefaults.secondaryThicknessMin || 0.13;
+        const slotFillRatio = SCENE_CONFIG.bandDefaults.secondarySlotFillRatio || 0.35;
+        const topMarginRatio = SCENE_CONFIG.bandDefaults.secondaryTopMarginRatio || 0.085;
+        const bottomMarginRatio = SCENE_CONFIG.bandDefaults.secondaryBottomMarginRatio || 0.070;
         const idealThickness = THREE.MathUtils.lerp(maxThick, minThick, Math.max(0, K - 1) / 8);
 
         const pulseWave = Math.sin(this.band.continuousGlowPhase) * 0.5 + 0.5;
         const emissiveBoost =
-            (0.15 + 0.12 * this.band.hoverVisualBlend + 0.14 * this.band.continuousGlowBlend * pulseWave) *
+            (0.09 + 0.07 * this.band.hoverVisualBlend + 0.06 * this.band.continuousGlowBlend * pulseWave) *
             visBlend;
 
         for (let k = 0; k < K; k++) {
             const item = this.layerItems[k];
-            // Fracción vertical uniforme de arriba (k=0, justo debajo de la banda principal) hacia abajo (k=K-1)
-            const slotFraction = (K - k) / (K + 1);
+            // Distribución uniforme con mayor separación vertical entre la base y la cima de la montaña
+            // k=0 es la capa superior (bajo la banda principal) y k=K-1 la capa inferior (cerca de la superficie)
+            const normalizedLayerOrder = K === 1 ? 0.5 : (K - 1 - k) / (K - 1);
 
             // Despliegue y retracción progresiva en cascada suave
             const staggerDelay = (k / Math.max(1, K)) * 0.16;
             const rawLayerT = THREE.MathUtils.clamp(
-                (elevRatio - staggerDelay * 0.38) / Math.max(0.01, 1 - staggerDelay * 0.38),
+                (elevRatio - staggerDelay * 0.36) / Math.max(0.01, 1 - staggerDelay * 0.36),
                 0,
                 1
             );
             const layerDeploy = rawLayerT * rawLayerT * (3 - 2 * rawLayerT);
 
-            const opacityEnvelope = THREE.MathUtils.smoothstep(elevRatio, 0.02, 0.28);
+            const opacityEnvelope = THREE.MathUtils.smoothstep(elevRatio, 0.02, 0.24);
             item.material.opacity = THREE.MathUtils.clamp(opacityEnvelope * layerDeploy * visBlend * 0.96, 0, 0.96);
             item.material.emissiveIntensity = emissiveBoost;
+
+            // Ligero escalonamiento transversal tipo relieve de montaña (capas inferiores ligeramente más anchas que las superiores)
+            const terraceWidthScale = THREE.MathUtils.lerp(1.03, 0.91, normalizedLayerOrder);
 
             const posAttr = item.geometry.attributes.position;
             const arr = posAttr.array;
@@ -2877,31 +3415,39 @@ class SecondaryBandStack3D {
                 const uCoord = isHorizontal ? rx : rz;
                 const s = THREE.MathUtils.clamp((uCoord + halfLen) / length, 0, 1);
                 const archProfile = this.band.computeArchProfileAtNormalizedS(s);
+                const waveDy = this.band.computeWaveDisplacementAtNormalizedS(s);
+                const microHorizLat = this.band.computeHorizontalMicroOscillationAtNormalizedS(s);
 
                 // Límite inferior de la banda principal elevada en la coordenada longitudinal s
-                const principalUndersideY = layerOffset + this.band.currentElevation * archProfile;
+                const principalUndersideY = layerOffset + this.band.currentElevation * archProfile + waveDy * 0.55;
                 const availSpan = Math.max(0, principalUndersideY - floorY);
-                const slotStep = availSpan / (K + 1);
 
-                // Posición vertical objetivo dentro del espacio entre la superficie y la banda principal
-                const deployedCenterY = floorY + slotFraction * availSpan;
-                const collapsedOriginY = Math.max(floorY, principalUndersideY - 0.015 * (k + 1));
+                // Márgenes superior e inferior ampliados y distribución con espacio vertical despejado entre capas
+                const bottomMargin = availSpan * bottomMarginRatio;
+                const topMargin = availSpan * topMarginRatio;
+                const usableSpan = Math.max(0, availSpan - bottomMargin - topMargin);
+                const slotStep = K > 1 ? (usableSpan / (K - 1)) : usableSpan;
+
+                const deployedCenterY = floorY + bottomMargin + normalizedLayerOrder * usableSpan;
+                const collapsedOriginY = Math.max(floorY, principalUndersideY - 0.018 * (k + 1));
                 const centerY = THREE.MathUtils.lerp(collapsedOriginY, deployedCenterY, layerDeploy);
 
-                // Grosor local acotado a <= 54% del paso vertical para garantizar separación uniforme sin solapamiento
-                const localThickness = Math.min(idealThickness, slotStep * 0.54) * layerDeploy;
+                // Grosor local acotado a <= 35% del paso entre bandas para garantizar amplia separación vertical sin solapamiento
+                const flankTaper = THREE.MathUtils.smoothstep(archProfile, 0.015, 0.14);
+                const maxAllowedByStep = K > 1 ? (slotStep * slotFillRatio) : (usableSpan * 0.42);
+                const localThickness = Math.min(idealThickness, maxAllowedByStep) * layerDeploy * flankTaper;
                 const halfLocalThick = localThickness * 0.5;
                 const vy = Math.max(
-                    floorY * 0.75,
+                    floorY * 0.70,
                     centerY + (ry >= 0 ? halfLocalThick : -halfLocalThick)
                 );
 
-                // Alineación horizontal/vertical solidaria con la deformación lateral de la banda principal
-                const dLat = this.band.currentLateral * archProfile;
+                // Alineación solidaria con la deformación lateral y micro-oscilación horizontal de la banda principal
+                const dLat = this.band.currentLateral * archProfile + microHorizLat * 0.65;
 
-                arr[i] = isHorizontal ? rx : rx + dLat;
+                arr[i] = isHorizontal ? rx : (rx * terraceWidthScale) + dLat;
                 arr[i + 1] = vy;
-                arr[i + 2] = isHorizontal ? rz + dLat : rz;
+                arr[i + 2] = isHorizontal ? (rz * terraceWidthScale) + dLat : rz;
             }
 
             posAttr.needsUpdate = true;
@@ -2917,6 +3463,272 @@ class SecondaryBandStack3D {
     }
 }
 
+/**
+ * Estela doble translúcida vinculada al movimiento real de las bandas con predominancia roja (Secciones 3.5 a 3.8).
+ * - Genera dos siluetas independientes y altamente translúcidas con tonos ligeramente más claros que el rojo de la banda.
+ * - Primera estela: más cercana a la banda principal, ligeramente más visible y con retraso temporal menor.
+ * - Segunda estela: más alejada de la banda y de la primera estela, más translúcida y con mayor retraso/persistencia visual.
+ * - No interfiere jamás con el hitbox ni con el raycasting (mesh.raycast = () => {}).
+ */
+class RedBandDualTrail3D {
+    constructor(band, parentGroup) {
+        this.band = band;
+        this.parentGroup = parentGroup;
+        this.isEnabled = Boolean(band.waveParams && band.waveParams.hasRedDualTrails);
+        this.trailItems = [];
+
+        if (!this.isEnabled) return;
+
+        this.group = new THREE.Group();
+        this.group.name = `${band.id}-red-dual-trails`;
+        this.parentGroup.add(this.group);
+
+        this.buildTrailMeshes();
+    }
+
+    buildTrailMeshes() {
+        const record = this.band.getDataRecord();
+        const baseColor = (record && record.visualColor)
+            ? record.visualColor.clone()
+            : getBaseCategoryReferenceColor("red");
+
+        const trailsCfg = (SCENE_CONFIG.bandDefaults.waveAnimation &&
+            SCENE_CONFIG.bandDefaults.waveAnimation.redDualTrails) || {};
+
+        const trailSpecs = [
+            {
+                key: "trail-1",
+                cfg: trailsCfg.trail1 || {
+                    timeDelay: 0.19,
+                    phaseSpeedScale: 0.56,
+                    trajectoryGain: 0.72,
+                    minVerticalLift: 0.08,
+                    maxVerticalLift: 0.19,
+                    lateralSpread: 0.055,
+                    widthScale: 1.03,
+                    thicknessScale: 0.86,
+                    lightnessOffset: 0.11,
+                    saturationOffset: -0.04,
+                    minOpacity: 0.15,
+                    maxOpacity: 0.26,
+                    lerpRate: 5.2,
+                    vertexFollowRate: 4.6
+                }
+            },
+            {
+                key: "trail-2",
+                cfg: trailsCfg.trail2 || {
+                    timeDelay: 0.40,
+                    phaseSpeedScale: 0.42,
+                    trajectoryGain: 1.15,
+                    minVerticalLift: 0.16,
+                    maxVerticalLift: 0.34,
+                    lateralSpread: -0.095,
+                    widthScale: 1.06,
+                    thicknessScale: 0.74,
+                    lightnessOffset: 0.19,
+                    saturationOffset: -0.08,
+                    minOpacity: 0.075,
+                    maxOpacity: 0.14,
+                    lerpRate: 2.9,
+                    vertexFollowRate: 2.6
+                }
+            }
+        ];
+
+        const { orientation, width, thickness, length, position, layerOffset = 0 } = this.band.config;
+        const isHorizontal = orientation === "horizontal";
+        const segments = SCENE_CONFIG.bandDefaults.lengthSegments;
+
+        trailSpecs.forEach((spec, idx) => {
+            const c = spec.cfg;
+            const trailWidth = width * (c.widthScale || 1.03);
+            const trailThickness = Math.max(0.12, thickness * (c.thicknessScale || 0.82));
+
+            const sizeX = isHorizontal ? length : trailWidth;
+            const sizeY = trailThickness;
+            const sizeZ = isHorizontal ? trailWidth : length;
+            const segX = isHorizontal ? segments : 1;
+            const segZ = isHorizontal ? 1 : segments;
+
+            const geometry = new THREE.BoxGeometry(sizeX, sizeY, sizeZ, segX, 1, segZ);
+            geometry.translate(0, sizeY * 0.5 + layerOffset, 0);
+
+            const posAttr = geometry.attributes.position;
+            const restPositions = new Float32Array(posAttr.array.length);
+            restPositions.set(posAttr.array);
+
+            const smoothedPositions = new Float32Array(posAttr.array.length);
+            smoothedPositions.set(posAttr.array);
+
+            const trailColor = baseColor.clone().offsetHSL(
+                0,
+                c.saturationOffset !== undefined ? c.saturationOffset : -0.05,
+                c.lightnessOffset !== undefined ? c.lightnessOffset : 0.12
+            );
+
+            const material = new THREE.MeshBasicMaterial({
+                color: trailColor,
+                transparent: true,
+                opacity: c.minOpacity || 0.12,
+                depthWrite: false,
+                side: THREE.DoubleSide,
+                polygonOffset: true,
+                polygonOffsetFactor: -(idx + 1),
+                polygonOffsetUnits: -(idx + 1)
+            });
+
+            const mesh = new THREE.Mesh(geometry, material);
+            mesh.name = `${this.band.id}-${spec.key}`;
+            mesh.position.set(position.x, position.y, position.z);
+            mesh.renderOrder = 2 + idx;
+            mesh.raycast = () => {};
+
+            this.group.add(mesh);
+
+            this.trailItems.push({
+                index: idx,
+                cfg: c,
+                geometry,
+                restPositions,
+                smoothedPositions,
+                material,
+                mesh,
+                trailWaveClock: 0.0,
+                laggedElevation: 0.0,
+                laggedLateral: 0.0,
+                laggedContactNormU: 0.5
+            });
+        });
+    }
+
+    update(dt) {
+        if (!this.isEnabled || this.trailItems.length === 0) return;
+
+        const visBlend = this.band.filterVisibility;
+        if (visBlend <= 0.01) {
+            this.group.visible = false;
+            return;
+        }
+        this.group.visible = true;
+
+        const { orientation, length, thickness, layerOffset = 0 } = this.band.config;
+        const isHorizontal = orientation === "horizontal";
+        const halfLen = length * 0.5;
+        const wp = this.band.waveParams;
+        const normIntensity = wp ? wp.normalizedDominantCount : 0.5;
+        const maxElev = Math.max(0.01, this.band.config.maxElevation);
+        const crestVolumeFactor = SCENE_CONFIG.bandDefaults.mountainCrestVolumeBoost || 0.30;
+
+        for (let tIdx = 0; tIdx < this.trailItems.length; tIdx++) {
+            const item = this.trailItems[tIdx];
+            const c = item.cfg;
+
+            // Reloj interno suavizado para que las siluetas acompañen el movimiento a menor velocidad (Sección 1)
+            const phaseScale = c.phaseSpeedScale !== undefined ? c.phaseSpeedScale : 0.50;
+            item.trailWaveClock += dt * phaseScale;
+
+            // Retraso exponencial más pausado sobre la elevación y deformación lateral de la banda
+            const lagBlend = dt > 0 ? (1 - Math.exp(-(c.lerpRate || 4.0) * dt)) : 1.0;
+            const vertexFollowBlend = dt > 0 ? (1 - Math.exp(-(c.vertexFollowRate || 3.5) * dt)) : 1.0;
+
+            item.laggedElevation = THREE.MathUtils.lerp(item.laggedElevation, this.band.currentElevation, lagBlend);
+            item.laggedLateral = THREE.MathUtils.lerp(item.laggedLateral, this.band.currentLateral, lagBlend);
+            item.laggedContactNormU = THREE.MathUtils.lerp(item.laggedContactNormU, this.band.contactNormU, lagBlend);
+
+            const delayedTime = item.trailWaveClock - (c.timeDelay || 0.22);
+            const refTime = item.trailWaveClock;
+
+            const isTrailElevated = item.laggedElevation > 0.001 || Math.abs(item.laggedLateral) > 0.001;
+            const trailElevRatio = THREE.MathUtils.clamp(item.laggedElevation / maxElev, 0, 1);
+
+            const posAttr = item.geometry.attributes.position;
+            const arr = posAttr.array;
+            const rest = item.restPositions;
+            const smoothed = item.smoothedPositions;
+
+            let motionEnergyAcc = 0.0;
+            let sampleCount = 0;
+
+            for (let i = 0; i < arr.length; i += 3) {
+                const rx = rest[i];
+                const ry = rest[i + 1];
+                const rz = rest[i + 2];
+
+                const uCoord = isHorizontal ? rx : rz;
+                const s = THREE.MathUtils.clamp((uCoord + halfLen) / length, 0, 1);
+                const sinEnvelope = Math.sin(Math.PI * s);
+
+                // Evaluar el estado de la estela con fase desacelerada y retraso temporal (t - tau)
+                const waveRef = this.band.computeWaveDisplacementAtNormalizedS(s, refTime);
+                const waveDelayed = this.band.computeWaveDisplacementAtNormalizedS(s, delayedTime);
+                const microLatRef = this.band.computeHorizontalMicroOscillationAtNormalizedS(s, refTime);
+                const microLatDelayed = this.band.computeHorizontalMicroOscillationAtNormalizedS(s, delayedTime);
+
+                const deltaWave = waveDelayed - waveRef;
+                const deltaMicroLat = microLatDelayed - microLatRef;
+
+                const verticalLift = THREE.MathUtils.lerp(c.minVerticalLift || 0.08, c.maxVerticalLift || 0.20, normIntensity);
+                const trailDyOffset = deltaWave * (c.trajectoryGain || 0.8) + verticalLift * (0.45 + 0.55 * sinEnvelope);
+                const trailLatOffset =
+                    deltaMicroLat * ((c.trajectoryGain || 0.8) * 1.15) +
+                    microLatDelayed * (0.45 + 0.28 * (tIdx + 1)) +
+                    (c.lateralSpread || 0.06) * (0.35 + 0.65 * normIntensity) * Math.sin(Math.PI * s + delayedTime * 1.35);
+
+                const archProfile = isTrailElevated
+                    ? this.band.computeArchProfileAtNormalizedS(s, item.laggedContactNormU)
+                    : 0.0;
+
+                const isTopVertex = (ry - layerOffset) > thickness * 0.4;
+                const mountainCrestRelief = (isTrailElevated && isTopVertex)
+                    ? thickness * crestVolumeFactor * trailElevRatio * archProfile
+                    : 0.0;
+
+                const targetDy = item.laggedElevation * archProfile + mountainCrestRelief + waveDelayed + trailDyOffset;
+                const targetDLat = item.laggedLateral * archProfile + microLatDelayed + trailLatOffset;
+
+                const targetX = isHorizontal ? rx : rx + targetDLat;
+                const targetY = ry + targetDy;
+                const targetZ = isHorizontal ? rz + targetDLat : rz;
+
+                // Interpolación suave por vértice para eliminar movimientos bruscos y lograr un rastro fluido y controlado
+                smoothed[i] = THREE.MathUtils.lerp(smoothed[i], targetX, vertexFollowBlend);
+                smoothed[i + 1] = THREE.MathUtils.lerp(smoothed[i + 1], targetY, vertexFollowBlend);
+                smoothed[i + 2] = THREE.MathUtils.lerp(smoothed[i + 2], targetZ, vertexFollowBlend);
+
+                arr[i] = smoothed[i];
+                arr[i + 1] = smoothed[i + 1];
+                arr[i + 2] = smoothed[i + 2];
+
+                if ((i % 12) === 0) {
+                    motionEnergyAcc += Math.abs(deltaWave) + Math.abs(deltaMicroLat) * 1.8;
+                    sampleCount++;
+                }
+            }
+
+            posAttr.needsUpdate = true;
+
+            const avgMotionEnergy = sampleCount > 0 ? (motionEnergyAcc / sampleCount) : 0.0;
+            const dynamicBoost = THREE.MathUtils.clamp(normIntensity * 0.65 + avgMotionEnergy * 1.8, 0, 1);
+            const targetOpacity = THREE.MathUtils.lerp(c.minOpacity || 0.075, c.maxOpacity || 0.25, dynamicBoost) * visBlend;
+            item.material.opacity = THREE.MathUtils.lerp(item.material.opacity, targetOpacity, 0.14);
+        }
+    }
+
+    reset() {
+        if (!this.isEnabled) return;
+        for (let i = 0; i < this.trailItems.length; i++) {
+            const item = this.trailItems[i];
+            item.laggedElevation = 0.0;
+            item.laggedLateral = 0.0;
+            item.laggedContactNormU = 0.5;
+            item.smoothedPositions.set(item.restPositions);
+            item.geometry.attributes.position.array.set(item.restPositions);
+            item.geometry.attributes.position.needsUpdate = true;
+        }
+    }
+}
+
 class ElasticBand {
     constructor(config, parentGroup, dataEngine) {
         this.config = config;
@@ -2927,7 +3739,7 @@ class ElasticBand {
         this.label = null;
         this.perpendicularBands = [];
 
-        // Sincronizar automáticamente altura física en reposo y elevación de hover con el total real de respuestas
+        // Sincronizar automáticamente altura física en reposo, elevación de hover y parámetros ondulatorios con los datos reales
         const record = this.getDataRecord();
         if (record) {
             if (typeof record.principalHeight === "number") {
@@ -2937,6 +3749,11 @@ class ElasticBand {
                 this.config.maxElevation = record.hoverElevation;
             }
         }
+
+        this.waveParams = (record && record.waveParameters)
+            ? record.waveParameters
+            : computeBandWaveParameters(record || { green: 0, yellow: 0, red: 0 }, null, this.config);
+        this.waveTime = 0.0;
 
         this.state = "IDLE";
         this.isHovered = false;
@@ -2973,6 +3790,7 @@ class ElasticBand {
 
         this.buildGeometry();
         this.secondaryStack = new SecondaryBandStack3D(this, this.parentGroup);
+        this.redDualTrail = new RedBandDualTrail3D(this, this.parentGroup);
     }
 
     getDataRecord() {
@@ -3112,9 +3930,13 @@ class ElasticBand {
         const hitWidth = width * SCENE_CONFIG.bandDefaults.hitboxWidthRatio;
         const hitSizeX = isHorizontal ? length : hitWidth;
         const hitSizeZ = isHorizontal ? hitWidth : length;
+        const waveColliderExtra = (this.waveParams && this.waveParams.maxDisplacement)
+            ? this.waveParams.maxDisplacement
+            : 0.45;
+        const hitSizeY = sizeY * 1.18 + waveColliderExtra;
 
-        const restColliderGeo = new THREE.BoxGeometry(hitSizeX, sizeY * 1.15, hitSizeZ);
-        restColliderGeo.translate(0, sizeY * 0.5 + layerOffset, 0);
+        const restColliderGeo = new THREE.BoxGeometry(hitSizeX, hitSizeY, hitSizeZ);
+        restColliderGeo.translate(0, hitSizeY * 0.5 + layerOffset, 0);
         this.restColliderMesh = new THREE.Mesh(
             restColliderGeo,
             new THREE.MeshBasicMaterial({ visible: false })
@@ -3122,10 +3944,32 @@ class ElasticBand {
         this.restColliderMesh.position.set(position.x, position.y, position.z);
         this.restColliderMesh.userData.band = this;
 
+        // 1.2 y 1.3. Hitbox volumétrico dinámico unificado que envuelve la banda principal,
+        // todo el espacio de sus bandas secundarias y los huecos verticales entre ellas
+        const hitboxSegments = SCENE_CONFIG.bandDefaults.hitboxSegments || 36;
+        const hitSegX = isHorizontal ? hitboxSegments : 1;
+        const hitSegZ = isHorizontal ? 1 : hitboxSegments;
+
+        this.volumeHitboxGeo = new THREE.BoxGeometry(hitSizeX, 1.0, hitSizeZ, hitSegX, 1, hitSegZ);
+        const volPosAttr = this.volumeHitboxGeo.attributes.position;
+        this.volumeHitboxRestPositions = new Float32Array(volPosAttr.array.length);
+        this.volumeHitboxRestPositions.set(volPosAttr.array);
+
+        this.volumeHitboxMesh = new THREE.Mesh(
+            this.volumeHitboxGeo,
+            new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide })
+        );
+        this.volumeHitboxMesh.name = `${this.id}-volume-hitbox`;
+        this.volumeHitboxMesh.position.set(position.x, position.y, position.z);
+        this.volumeHitboxMesh.userData.band = this;
+        this.volumeHitboxMesh.userData.isVolumeHitbox = true;
+
         this.parentGroup.add(this.auraMesh);
         this.parentGroup.add(this.mesh);
         this.parentGroup.add(this.restColliderMesh);
+        this.parentGroup.add(this.volumeHitboxMesh);
 
+        this.updateVolumeHitbox();
         this.applyVertexChromaticProfile();
     }
 
@@ -3188,8 +4032,14 @@ class ElasticBand {
         const tempColor = new THREE.Color();
         const crossTargetColor = new THREE.Color();
 
+        const selGlowCfg = SCENE_CONFIG.bandDefaults.selectionGlow || {};
         const pulseWave = Math.sin(this.continuousGlowPhase) * 0.5 + 0.5;
-        const continuousBoost = this.continuousGlowBlend * (0.06 + 0.14 * pulseWave);
+        const continuousBoost = this.continuousGlowBlend * (
+            (selGlowCfg.hslLightnessBase !== undefined ? selGlowCfg.hslLightnessBase : 0.015) +
+            (selGlowCfg.hslLightnessPulse !== undefined ? selGlowCfg.hslLightnessPulse : 0.038) * pulseWave
+        );
+        const continuousSatBoost = (selGlowCfg.hslSaturationBoost !== undefined ? selGlowCfg.hslSaturationBoost : 0.025) * this.continuousGlowBlend;
+        const clickFlashMax = selGlowCfg.clickFlashMaxOpacity !== undefined ? selGlowCfg.clickFlashMaxOpacity : 0.56;
 
         for (let i = 0; i < posAttr.count; i++) {
             const idx3 = i * 3;
@@ -3224,7 +4074,7 @@ class ElasticBand {
                 }
             }
 
-            // Relieve blanco en hover
+            // Relieve blanco en hover (reducido automáticamente durante la selección para preservar el color original)
             if (this.hoverVisualBlend > 0.001 && myVis > 0.05) {
                 const isTopFace = ry > thickness * 0.45 ? 1.0 : 0.35;
                 const edgeRatio = THREE.MathUtils.clamp(Math.abs(vCoord) / (width * 0.5), 0, 1);
@@ -3236,12 +4086,12 @@ class ElasticBand {
                 tempColor.lerp(this.whiteReliefColor, whiteReliefFactor * myVis);
             }
 
-            // Brillo continuo de selección
-            if (continuousBoost > 0.001 && myVis > 0.05) {
-                tempColor.offsetHSL(0, 0.05 * this.continuousGlowBlend, continuousBoost * myVis);
+            // Brillo continuo de selección discreto: conserva fielmente la tonalidad original verde, amarilla o roja
+            if (continuousBoost > 0.0005 && myVis > 0.05) {
+                tempColor.offsetHSL(0, continuousSatBoost, continuousBoost * myVis);
             }
 
-            // Reflejo especular de luz al seleccionar individualmente la banda
+            // Reflejo especular de luz al seleccionar individualmente la banda (más controlado para no blanquear el tono)
             if (this.clickFlashActive && myVis > 0.05) {
                 const sweepCenter = -0.15 + this.clickFlashProgress * 1.30;
                 const skewS = s + (vCoord / width) * 0.06;
@@ -3249,7 +4099,11 @@ class ElasticBand {
                 const mainBeam = Math.exp(-Math.pow(distToBeam / 0.075, 2));
                 const secondarySheen = 0.35 * Math.exp(-Math.pow((skewS - (sweepCenter - 0.09)) / 0.04, 2));
                 const flashEnvelope = Math.sin(Math.PI * THREE.MathUtils.clamp(this.clickFlashProgress, 0, 1));
-                const glassSheen = THREE.MathUtils.clamp((mainBeam + secondarySheen) * flashEnvelope * 0.92, 0, 0.95);
+                const glassSheen = THREE.MathUtils.clamp(
+                    (mainBeam + secondarySheen) * flashEnvelope * clickFlashMax,
+                    0,
+                    clickFlashMax
+                );
 
                 tempColor.lerp(this.whiteReliefColor, glassSheen);
             }
@@ -3279,18 +4133,22 @@ class ElasticBand {
             ? Math.sin(Math.PI * THREE.MathUtils.clamp(this.globalSurfaceSweepProgress, 0, 1)) * 0.36
             : 0.0;
 
+        const auraBase = selGlowCfg.auraBase !== undefined ? selGlowCfg.auraBase : 0.13;
+        const auraPulse = selGlowCfg.auraPulse !== undefined ? selGlowCfg.auraPulse : 0.11;
+        const emissiveScale = selGlowCfg.materialEmissiveScale !== undefined ? selGlowCfg.materialEmissiveScale : 0.34;
+
         const activeAuraStrength = Math.max(
-            this.hoverVisualBlend * 0.48,
-            this.continuousGlowBlend * (0.28 + 0.24 * pulseWave),
+            this.hoverVisualBlend * 0.44,
+            this.continuousGlowBlend * (auraBase + auraPulse * pulseWave),
             this.fadeInGlowPulse * 0.42,
             globalSweepGlow
         ) * myVis;
 
         this.material.emissive.copy(baseColor);
-        this.material.emissiveIntensity = activeAuraStrength * 0.55;
+        this.material.emissiveIntensity = activeAuraStrength * emissiveScale;
 
         this.auraMat.color.copy(baseColor);
-        this.auraMat.opacity = activeAuraStrength * 0.65;
+        this.auraMat.opacity = activeAuraStrength * 0.52;
     }
 
     extractLocalCoordinates(worldPoint) {
@@ -3309,15 +4167,93 @@ class ElasticBand {
         return { normU, transCoord, absTransDist: Math.abs(transCoord) };
     }
 
-    computeArchProfileAtNormalizedS(s) {
-        const peakU = this.contactNormU;
+    /**
+     * Perfil longitudinal tipo montaña (Sección 3.3):
+     * Combina laderas progresivas ancladas en los extremos con una cima pronunciada
+     * que genera un espacio amplio y despejado bajo la banda principal para desplegar las capas secundarias.
+     */
+    computeArchProfileAtNormalizedS(s, customPeakU = null) {
+        const peakU = customPeakU !== null ? customPeakU : this.contactNormU;
         let warpedS;
         if (s <= peakU) {
             warpedS = 0.5 * (s / Math.max(0.001, peakU));
         } else {
             warpedS = 0.5 + 0.5 * ((s - peakU) / Math.max(0.001, 1 - peakU));
         }
-        return Math.pow(Math.sin(Math.PI * warpedS), 1.25);
+        const baseSin = Math.sin(Math.PI * warpedS);
+        // Combinación de ladera amplia (exponente 1.28) y cumbre de montaña definida (exponente 2.15)
+        return 0.68 * Math.pow(baseSin, 1.28) + 0.32 * Math.pow(baseSin, 2.15);
+    }
+
+    /**
+     * Calcula el desplazamiento vertical ondulatorio continuo en la coordenada longitudinal normalizada s [0..1] (Sección 3.1 y 3.2):
+     * - Rojo: oleaje más intenso, amplio y dinámico.
+     * - Amarillo: oleaje moderado y ligeramente más lento.
+     * - Verde: oleaje suave, tranquilo y de baja intensidad.
+     * Acepta un tiempo opcional customWaveTime para que las estelas evalúen con precisión estados anteriores (t - tau).
+     */
+    computeWaveDisplacementAtNormalizedS(s, customWaveTime = null) {
+        const waveCfg = SCENE_CONFIG.bandDefaults.waveAnimation;
+        if (!waveCfg || !waveCfg.enabled || !this.waveParams || this.waveParams.amplitude <= 0) {
+            return 0.0;
+        }
+
+        const wp = this.waveParams;
+        const evalTime = customWaveTime !== null ? customWaveTime : this.waveTime;
+        const kSpatial = Math.PI * 2.0 * wp.waveNumber;
+
+        const theta1 = evalTime * wp.speed + wp.phaseOffset + s * kSpatial;
+        const theta2 = evalTime * (wp.speed * 1.34) - wp.secondaryPhaseOffset + s * (kSpatial * 1.55);
+
+        const primaryWave = Math.sin(theta1);
+        const secondaryWave = Math.sin(theta2);
+        const harmonicMix = primaryWave * (1.0 - wp.sharpness * 0.26) + secondaryWave * (wp.sharpness * 0.26);
+
+        const exponent = Math.max(0.54, 1.0 - wp.sharpness * 0.44);
+        const shapedWave = Math.sign(harmonicMix) * Math.pow(Math.abs(harmonicMix), exponent);
+        const wave01 = THREE.MathUtils.clamp(0.5 * (1.0 + shapedWave), 0, 1);
+
+        // Atenuar ligeramente durante la elevación tipo montaña para mantener limpia la lectura de las bandas secundarias
+        const maxElev = Math.max(0.01, this.config.maxElevation);
+        const elevRatio = THREE.MathUtils.clamp(this.currentElevation / maxElev, 0, 1);
+        const hoverModulation = THREE.MathUtils.lerp(1.0, waveCfg.hoverWaveRetention || 0.38, elevRatio);
+
+        const rawDisp = (wp.minDisplacement + wave01 * wp.amplitude) * hoverModulation * this.filterVisibility;
+        return THREE.MathUtils.clamp(rawDisp, wp.minDisplacement, wp.maxDisplacement);
+    }
+
+    /**
+     * Calcula las micro-oscilaciones horizontales controladas exclusivas para bandas con predominancia roja (Secciones 3.3 y 3.4).
+     * Su amplitud y frecuencia escalan con la cantidad de respuestas rojas y pueden evaluarse en un instante anterior (t - tau).
+     */
+    computeHorizontalMicroOscillationAtNormalizedS(s, customWaveTime = null) {
+        if (!this.waveParams || !this.waveParams.horizontalMicroOscillation) return 0.0;
+        const micro = this.waveParams.horizontalMicroOscillation;
+        if (!micro.enabled || micro.amplitude <= 0) return 0.0;
+
+        const evalTime = customWaveTime !== null ? customWaveTime : this.waveTime;
+        const t = evalTime * micro.frequency;
+        const kSpatial = Math.PI * 2.0 * micro.spatialWaveNumber;
+
+        const primaryHoriz = Math.sin(t + micro.phaseOffset1 + s * kSpatial);
+        const secondaryHoriz = Math.cos(
+            t * (micro.secondaryFreqRatio || 1.618) - micro.phaseOffset2 + s * (kSpatial * 1.42)
+        );
+        const w2 = micro.secondaryAmpRatio || 0.35;
+        const combinedHoriz = (1.0 - w2) * primaryHoriz + w2 * secondaryHoriz;
+
+        const maxElev = Math.max(0.01, this.config.maxElevation);
+        const elevRatio = THREE.MathUtils.clamp(this.currentElevation / maxElev, 0, 1);
+        const hoverModulation = THREE.MathUtils.lerp(1.0, micro.hoverRetention || 0.45, elevRatio);
+
+        return combinedHoriz * micro.amplitude * hoverModulation * this.filterVisibility;
+    }
+
+    updateWaveAnimation(dt) {
+        const waveCfg = SCENE_CONFIG.bandDefaults.waveAnimation;
+        if (!waveCfg || !waveCfg.enabled || !this.waveParams) return false;
+        this.waveTime += dt;
+        return this.filterVisibility > 0.001 && this.waveParams.amplitude > 0;
     }
 
     getDisplacementAtCoordinate(longitudinalWorldCoord) {
@@ -3326,10 +4262,19 @@ class ElasticBand {
         const localU = longitudinalWorldCoord - centerCoord;
         const s = THREE.MathUtils.clamp((localU + length * 0.5) / length, 0, 1);
         const profile = this.computeArchProfileAtNormalizedS(s);
+        const waveDy = this.computeWaveDisplacementAtNormalizedS(s);
+        const microHorizLat = this.computeHorizontalMicroOscillationAtNormalizedS(s);
+        const maxElev = Math.max(0.01, this.config.maxElevation);
+        const elevRatio = THREE.MathUtils.clamp(this.currentElevation / maxElev, 0, 1);
+        const crestBoost =
+            this.config.thickness *
+            (SCENE_CONFIG.bandDefaults.mountainCrestVolumeBoost || 0.30) *
+            elevRatio *
+            profile;
 
         return {
-            elevationAtPoint: this.currentElevation * profile,
-            lateralAtPoint: this.currentLateral * profile
+            elevationAtPoint: this.currentElevation * profile + crestBoost + waveDy,
+            lateralAtPoint: this.currentLateral * profile + microHorizLat
         };
     }
 
@@ -3402,12 +4347,15 @@ class ElasticBand {
             needsColorUpdate = true;
         }
 
+        const selGlowCfg = SCENE_CONFIG.bandDefaults.selectionGlow || {};
         let targetHoverVisual = 0.0;
         if (this.isFilterEnabled) {
             if (this.isHovered) {
-                targetHoverVisual = this.isSelected ? 0.38 : 1.0;
+                targetHoverVisual = this.isSelected
+                    ? (selGlowCfg.hoveredSelectedRelief !== undefined ? selGlowCfg.hoveredSelectedRelief : 0.11)
+                    : 1.0;
             } else if (this.isSelected) {
-                targetHoverVisual = 0.24;
+                targetHoverVisual = selGlowCfg.idleSelectedRelief !== undefined ? selGlowCfg.idleSelectedRelief : 0.04;
             }
         }
         if (Math.abs(this.hoverVisualBlend - targetHoverVisual) > 0.001) {
@@ -3457,6 +4405,9 @@ class ElasticBand {
             needsColorUpdate = true;
         }
 
+        const waveActive = this.updateWaveAnimation(dt);
+        let deformedThisFrame = false;
+
         if (this.state === "HOVERED" || this.isSelected) {
             this.state = "HOVERED";
             const riseBlend = 1 - Math.exp(-this.config.animationSpeed * dt);
@@ -3471,6 +4422,7 @@ class ElasticBand {
             this.contactNormU = THREE.MathUtils.lerp(this.contactNormU, this.targetNormU, followLerp);
 
             this.applyDeformation();
+            deformedThisFrame = true;
             needsColorUpdate = true;
         } else if (this.state === "RETURNING") {
             this.returnElapsed += dt;
@@ -3487,10 +4439,16 @@ class ElasticBand {
 
             if (p >= 1.0) {
                 this.resetToRest();
+                deformedThisFrame = true;
             } else {
                 this.applyDeformation();
+                deformedThisFrame = true;
             }
             needsColorUpdate = true;
+        }
+
+        if (!deformedThisFrame && waveActive) {
+            this.applyDeformation();
         }
 
         if (needsColorUpdate) {
@@ -3500,19 +4458,37 @@ class ElasticBand {
             }
         }
 
+        if (this.redDualTrail) {
+            this.redDualTrail.update(dt);
+        }
+
         if (this.label) {
             this.label.updateTransform(camera, dt);
         }
     }
 
-    applyDeformation() {
-        const posAttr = this.geometry.attributes.position;
-        const arr = posAttr.array;
-        const rest = this.restPositions;
+    /**
+     * Actualiza la geometría del hitbox volumétrico dinámico para que abarque de forma continua
+     * desde la superficie base (y = 0) hasta la cara superior de la banda principal elevada,
+     * incluyendo todas las bandas secundarias y los espacios verticales entre ellas (Sección 1).
+     */
+    updateVolumeHitbox() {
+        if (!this.volumeHitboxGeo || !this.volumeHitboxRestPositions) return;
 
-        const { orientation, length } = this.config;
+        const posAttr = this.volumeHitboxGeo.attributes.position;
+        const arr = posAttr.array;
+        const rest = this.volumeHitboxRestPositions;
+
+        const { orientation, length, thickness, layerOffset = 0 } = this.config;
         const isHorizontal = orientation === "horizontal";
         const halfLen = length * 0.5;
+        const isElevated = this.currentElevation > 0.001 || Math.abs(this.currentLateral) > 0.001;
+        const maxElev = Math.max(0.01, this.config.maxElevation);
+        const elevRatio = THREE.MathUtils.clamp(this.currentElevation / maxElev, 0, 1);
+        const crestVolumeFactor = SCENE_CONFIG.bandDefaults.mountainCrestVolumeBoost || 0.30;
+        const waveAllowance = (this.waveParams && this.waveParams.maxDisplacement)
+            ? this.waveParams.maxDisplacement
+            : 0.45;
 
         for (let i = 0; i < arr.length; i += 3) {
             const rx = rest[i];
@@ -3521,10 +4497,73 @@ class ElasticBand {
 
             const uCoord = isHorizontal ? rx : rz;
             const s = THREE.MathUtils.clamp((uCoord + halfLen) / length, 0, 1);
-            const archProfile = this.computeArchProfileAtNormalizedS(s);
+            const archProfile = isElevated ? this.computeArchProfileAtNormalizedS(s) : 0.0;
+            const waveDy = this.computeWaveDisplacementAtNormalizedS(s);
+            const microHorizLat = this.computeHorizontalMicroOscillationAtNormalizedS(s);
 
-            const dy = this.currentElevation * archProfile;
-            const dLat = this.currentLateral * archProfile;
+            if (ry < 0) {
+                // Base del volumen interactivo anclada en el plano del suelo para cubrir todos los huecos inferiores
+                arr[i] = isHorizontal ? rx : rx + microHorizLat * 0.5;
+                arr[i + 1] = -0.04 + layerOffset;
+                arr[i + 2] = isHorizontal ? rz + microHorizLat * 0.5 : rz;
+            } else {
+                // Cumbre del volumen interactivo sobre la cara superior de la banda principal elevada
+                const mountainCrestRelief = isElevated
+                    ? thickness * crestVolumeFactor * elevRatio * archProfile
+                    : 0.0;
+                const topY =
+                    layerOffset +
+                    thickness * 1.18 +
+                    this.currentElevation * archProfile +
+                    mountainCrestRelief +
+                    Math.max(waveDy, waveAllowance) +
+                    0.18;
+                const dLat = this.currentLateral * archProfile + microHorizLat;
+
+                arr[i] = isHorizontal ? rx : rx + dLat;
+                arr[i + 1] = topY;
+                arr[i + 2] = isHorizontal ? rz + dLat : rz;
+            }
+        }
+
+        posAttr.needsUpdate = true;
+        this.volumeHitboxGeo.computeBoundingBox();
+        this.volumeHitboxGeo.computeBoundingSphere();
+    }
+
+    applyDeformation() {
+        const posAttr = this.geometry.attributes.position;
+        const arr = posAttr.array;
+        const rest = this.restPositions;
+
+        const { orientation, length, thickness, layerOffset = 0 } = this.config;
+        const isHorizontal = orientation === "horizontal";
+        const halfLen = length * 0.5;
+        const isElevated = this.currentElevation > 0.001 || Math.abs(this.currentLateral) > 0.001;
+        const maxElev = Math.max(0.01, this.config.maxElevation);
+        const elevRatio = THREE.MathUtils.clamp(this.currentElevation / maxElev, 0, 1);
+        const crestVolumeFactor = SCENE_CONFIG.bandDefaults.mountainCrestVolumeBoost || 0.30;
+
+        for (let i = 0; i < arr.length; i += 3) {
+            const rx = rest[i];
+            const ry = rest[i + 1];
+            const rz = rest[i + 2];
+
+            const uCoord = isHorizontal ? rx : rz;
+            const s = THREE.MathUtils.clamp((uCoord + halfLen) / length, 0, 1);
+            const archProfile = isElevated ? this.computeArchProfileAtNormalizedS(s) : 0.0;
+            const waveDy = this.computeWaveDisplacementAtNormalizedS(s);
+            const microHorizLat = this.computeHorizontalMicroOscillationAtNormalizedS(s);
+
+            // Efecto de montaña (Sección 3.3): la cara superior de la banda principal adquiere mayor relieve
+            // volumétrico en la cumbre al elevarse, mientras la cara inferior despeja el espacio para las capas secundarias
+            const isTopVertex = (ry - layerOffset) > thickness * 0.5;
+            const mountainCrestRelief = (isElevated && isTopVertex)
+                ? thickness * crestVolumeFactor * elevRatio * archProfile
+                : 0.0;
+
+            const dy = this.currentElevation * archProfile + mountainCrestRelief + waveDy;
+            const dLat = this.currentLateral * archProfile + microHorizLat;
 
             arr[i] = isHorizontal ? rx : rx + dLat;
             arr[i + 1] = ry + dy;
@@ -3533,32 +4572,40 @@ class ElasticBand {
 
         posAttr.needsUpdate = true;
         this.geometry.computeVertexNormals();
-        this.geometry.computeBoundingBox();
-        this.geometry.computeBoundingSphere();
-
-        const auraPos = this.auraGeo.attributes.position;
-        const auraArr = auraPos.array;
-        const auraRest = this.auraRestPositions;
-
-        for (let j = 0; j < auraArr.length; j += 3) {
-            const arx = auraRest[j];
-            const ary = auraRest[j + 1];
-            const arz = auraRest[j + 2];
-
-            const uCoord = isHorizontal ? arx : arz;
-            const s = THREE.MathUtils.clamp((uCoord + halfLen) / length, 0, 1);
-            const archProfile = this.computeArchProfileAtNormalizedS(s);
-
-            const dy = this.currentElevation * archProfile * 0.92;
-            const dLat = this.currentLateral * archProfile;
-
-            auraArr[j] = isHorizontal ? arx : arx + dLat;
-            auraArr[j + 1] = ary + dy;
-            auraArr[j + 2] = isHorizontal ? arz + dLat : arz;
+        if (isElevated) {
+            this.geometry.computeBoundingBox();
+            this.geometry.computeBoundingSphere();
         }
-        auraPos.needsUpdate = true;
 
-        if (this.secondaryStack) {
+        this.updateVolumeHitbox();
+
+        if (isElevated || this.hoverVisualBlend > 0.001 || this.continuousGlowBlend > 0.001 || this.fadeInGlowPulse > 0.001) {
+            const auraPos = this.auraGeo.attributes.position;
+            const auraArr = auraPos.array;
+            const auraRest = this.auraRestPositions;
+
+            for (let j = 0; j < auraArr.length; j += 3) {
+                const arx = auraRest[j];
+                const ary = auraRest[j + 1];
+                const arz = auraRest[j + 2];
+
+                const uCoord = isHorizontal ? arx : arz;
+                const s = THREE.MathUtils.clamp((uCoord + halfLen) / length, 0, 1);
+                const archProfile = isElevated ? this.computeArchProfileAtNormalizedS(s) : 0.0;
+                const waveDy = this.computeWaveDisplacementAtNormalizedS(s);
+                const microHorizLat = this.computeHorizontalMicroOscillationAtNormalizedS(s);
+
+                const dy = this.currentElevation * archProfile * 0.92 + waveDy * 0.85;
+                const dLat = this.currentLateral * archProfile + microHorizLat;
+
+                auraArr[j] = isHorizontal ? arx : arx + dLat;
+                auraArr[j + 1] = ary + dy;
+                auraArr[j + 2] = isHorizontal ? arz + dLat : arz;
+            }
+            auraPos.needsUpdate = true;
+        }
+
+        if (this.secondaryStack && isElevated) {
             this.secondaryStack.update();
         }
     }
@@ -3576,9 +4623,7 @@ class ElasticBand {
         this.targetNormU = 0.5;
         this.initialContactTransverse = null;
 
-        const posAttr = this.geometry.attributes.position;
-        posAttr.array.set(this.restPositions);
-        posAttr.needsUpdate = true;
+        this.applyDeformation();
 
         const auraPos = this.auraGeo.attributes.position;
         auraPos.array.set(this.auraRestPositions);
@@ -3587,8 +4632,10 @@ class ElasticBand {
         if (this.secondaryStack) {
             this.secondaryStack.reset();
         }
+        if (this.redDualTrail) {
+            this.redDualTrail.reset();
+        }
 
-        this.geometry.computeVertexNormals();
         this.geometry.computeBoundingBox();
         this.geometry.computeBoundingSphere();
         this.applyVertexChromaticProfile();
@@ -3670,8 +4717,448 @@ class SurfaceGlassReflectionLayer {
 }
 
 // ==========================================================
-// 9. CONSTRUCTORES DE LOS DOS MODELOS 3D INDEPENDIENTES
+// 9. PLANO ESPACIAL DE REFERENCIA VISUALMENTE INFINITO Y CONSTRUCTORES DE MODELOS
 // ==========================================================
+
+/**
+ * Fondo animado a pantalla completa con textura pixelizada tipo matriz de dithering
+ * (puntos -> cruces '+' -> aspas '×' -> bloques tejidos) y bandas serpenteantes de luz y oscuridad (Secciones 3 y 4).
+ * - Cambia automáticamente su color base entre Buenos Aires (#212420) y Valparaíso (#242020).
+ * - Las bandas tienen un ancho aproximado de 1/12 del ancho de pantalla, bordes pixelizados,
+ *   trayectorias sinuosas horizontales y verticales de ida y vuelta, y tiempos de cruce entre 6 y 15 segundos.
+ */
+class PixelatedSerpentineBackground3D {
+    constructor(scene, initialModelKey = "buenos-aires") {
+        this.scene = scene;
+        this.bgCfg = SCENE_CONFIG.background || {};
+        this.baseColors = this.bgCfg.modelBaseColors || {
+            "buenos-aires": "#212420",
+            "valparaiso": "#242020"
+        };
+
+        const initHex = this.baseColors[initialModelKey] || "#212420";
+        this.currentBaseColor = new THREE.Color(initHex);
+        this.targetBaseColor = new THREE.Color(initHex);
+
+        this.buildFullScreenQuad();
+        this.syncDocumentBodyColor(initHex);
+    }
+
+    syncDocumentBodyColor(hexString) {
+        if (document && document.body) {
+            document.body.style.backgroundColor = hexString;
+        }
+    }
+
+    setTargetModel(modelKey) {
+        const hex = this.baseColors[modelKey] || "#212420";
+        this.targetBaseColor.set(hex);
+        this.syncDocumentBodyColor(hex);
+    }
+
+    buildFullScreenQuad() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const geometry = new THREE.PlaneGeometry(2, 2);
+
+        this.material = new THREE.ShaderMaterial({
+            uniforms: {
+                uTime: { value: 0.0 },
+                uResolution: {
+                    value: new THREE.Vector2(
+                        Math.max(1, window.innerWidth * dpr),
+                        Math.max(1, window.innerHeight * dpr)
+                    )
+                },
+                uPixelRatio: { value: dpr },
+                uBaseColor: { value: this.currentBaseColor.clone() },
+                uBandWidthRatio: { value: this.bgCfg.bandWidthRatio || (1.0 / 12.0) }
+            },
+            vertexShader: `
+                varying vec2 vUv;
+                void main() {
+                    vUv = uv;
+                    gl_Position = vec4(position.xy, 0.999, 1.0);
+                }
+            `,
+            fragmentShader: `
+                varying vec2 vUv;
+                uniform float uTime;
+                uniform vec2 uResolution;
+                uniform float uPixelRatio;
+                uniform vec3 uBaseColor;
+                uniform float uBandWidthRatio;
+
+                // Ida y vuelta continua y sin saltos entre un borde y el opuesto en 'crossingDuration' segundos (6 a 15 s)
+                float computeSmoothPingPong(float timeSec, float crossingDuration, float phaseOffset) {
+                    float cyclePos = mod((timeSec / max(1.0, crossingDuration)) + phaseOffset, 2.0);
+                    float rawTri = 1.0 - abs(cyclePos - 1.0);
+                    float smoothTurn = 0.5 - 0.5 * cos(3.14159265 * rawTri);
+                    return mix(rawTri, smoothTurn, 0.20);
+                }
+
+                // Evalúa una banda serpenteante horizontal (izquierda <-> derecha) con ancho ~1/12 del ancho de pantalla
+                float evalHorizontalSnake(
+                    vec2 cellUV,
+                    float aspect,
+                    float crossingDuration,
+                    float phaseOffset,
+                    float laneY,
+                    float waveAmp,
+                    float waveFreq,
+                    float waveSpeed,
+                    float bodyLen,
+                    float bandWidthScale
+                ) {
+                    float halfW = 0.5 * uBandWidthRatio * bandWidthScale;
+                    float margin = bodyLen * 0.55 + 0.08;
+                    float headX = mix(-margin, 1.0 + margin, computeSmoothPingPong(uTime, crossingDuration, phaseOffset));
+
+                    float dx = cellUV.x - headX;
+                    float normAlong = dx / max(0.05, bodyLen * 0.5);
+                    if (abs(normAlong) > 1.05) return 0.0;
+
+                    float bodyEnvelope = smoothstep(1.05, 0.25, abs(normAlong));
+                    // El grosor se afina suavemente en la cabeza y la cola de la serpiente
+                    float localHalfWidth = halfW * (0.42 + 0.58 * sqrt(max(0.0, 1.0 - normAlong * normAlong * 0.82)));
+
+                    // Trayectoria sinuosa compuesta en coordenadas normalizadas por el ancho de pantalla
+                    float sinPath =
+                        waveAmp * sin(cellUV.x * waveFreq + uTime * waveSpeed + phaseOffset * 6.2831) +
+                        (waveAmp * 0.45) * cos(cellUV.x * (waveFreq * 1.65) - uTime * (waveSpeed * 0.72) + phaseOffset * 3.1415);
+
+                    float centerY = laneY + sinPath;
+                    // Convertir distancia vertical a unidades de ancho de pantalla (1/12 de W)
+                    float dyInWidthUnits = abs(cellUV.y - centerY) / max(0.35, aspect);
+
+                    float crossProfile = 1.0 - smoothstep(localHalfWidth * 0.28, localHalfWidth, dyInWidthUnits);
+                    return crossProfile * bodyEnvelope;
+                }
+
+                // Evalúa una banda serpenteante vertical (arriba <-> abajo) con ancho ~1/12 del ancho de pantalla
+                float evalVerticalSnake(
+                    vec2 cellUV,
+                    float crossingDuration,
+                    float phaseOffset,
+                    float laneX,
+                    float waveAmp,
+                    float waveFreq,
+                    float waveSpeed,
+                    float bodyLen,
+                    float bandWidthScale
+                ) {
+                    float halfW = 0.5 * uBandWidthRatio * bandWidthScale;
+                    float margin = bodyLen * 0.55 + 0.08;
+                    float headY = mix(1.0 + margin, -margin, computeSmoothPingPong(uTime, crossingDuration, phaseOffset));
+
+                    float dy = cellUV.y - headY;
+                    float normAlong = dy / max(0.05, bodyLen * 0.5);
+                    if (abs(normAlong) > 1.05) return 0.0;
+
+                    float bodyEnvelope = smoothstep(1.05, 0.25, abs(normAlong));
+                    float localHalfWidth = halfW * (0.42 + 0.58 * sqrt(max(0.0, 1.0 - normAlong * normAlong * 0.82)));
+
+                    float sinPath =
+                        waveAmp * sin(cellUV.y * waveFreq - uTime * waveSpeed + phaseOffset * 6.2831) +
+                        (waveAmp * 0.45) * cos(cellUV.y * (waveFreq * 1.58) + uTime * (waveSpeed * 0.68) + phaseOffset * 4.12);
+
+                    float centerX = laneX + sinPath;
+                    float dxInWidthUnits = abs(cellUV.x - centerX);
+
+                    float crossProfile = 1.0 - smoothstep(localHalfWidth * 0.28, localHalfWidth, dxInWidthUnits);
+                    return crossProfile * bodyEnvelope;
+                }
+
+                // Matriz ordenada 4x4 (Bayer) para entrelazar bloques pixelizados en las transiciones de luminosidad
+                float bayer4x4(vec2 cellId) {
+                    vec2 m = mod(cellId, 4.0);
+                    int x = int(m.x);
+                    int y = int(m.y);
+                    int idx = y * 4 + x;
+                    if (idx == 0) return 0.0 / 16.0;
+                    if (idx == 1) return 8.0 / 16.0;
+                    if (idx == 2) return 2.0 / 16.0;
+                    if (idx == 3) return 10.0 / 16.0;
+                    if (idx == 4) return 12.0 / 16.0;
+                    if (idx == 5) return 4.0 / 16.0;
+                    if (idx == 6) return 14.0 / 16.0;
+                    if (idx == 7) return 6.0 / 16.0;
+                    if (idx == 8) return 3.0 / 16.0;
+                    if (idx == 9) return 11.0 / 16.0;
+                    if (idx == 10) return 1.0 / 16.0;
+                    if (idx == 11) return 9.0 / 16.0;
+                    if (idx == 12) return 15.0 / 16.0;
+                    if (idx == 13) return 7.0 / 16.0;
+                    if (idx == 14) return 13.0 / 16.0;
+                    return 5.0 / 16.0;
+                }
+
+                void main() {
+                    // Tamaño de micro-píxel y celda de glifo (6x6 micro-píxeles por celda, inspirado en la imagen de referencia)
+                    float microPx = max(1.0, floor(1.8 * uPixelRatio + 0.5));
+                    float cellSpanMicro = 6.0;
+                    float cellSizePx = microPx * cellSpanMicro;
+
+                    vec2 cellId = floor(gl_FragCoord.xy / cellSizePx);
+                    vec2 localMicro = floor(mod(gl_FragCoord.xy, cellSizePx) / microPx);
+
+                    // Coordenada UV cuantizada por celda y por macro-bloque para garantizar bordes pixelizados en las bandas
+                    vec2 cellCenterUV = ((cellId + 0.5) * cellSizePx) / max(uResolution, vec2(1.0));
+                    vec2 macroBlockUV = ((floor(cellId / 2.0) * 2.0 + 1.0) * cellSizePx) / max(uResolution, vec2(1.0));
+                    vec2 evalUV = mix(cellCenterUV, macroBlockUV, 0.55);
+
+                    float aspect = uResolution.x / max(1.0, uResolution.y);
+
+                    // Patrón base de bloques suaves sobre todo el fondo para que la textura pixelizada sea siempre visible
+                    float ambientBlocks =
+                        0.50 * sin(macroBlockUV.x * 7.5 + uTime * 0.14) * cos(macroBlockUV.y * 6.2 - uTime * 0.11) +
+                        0.50 * cos((macroBlockUV.x + macroBlockUV.y) * 5.0 - uTime * 0.09);
+
+                    float lumField = 0.34 + 0.08 * ambientBlocks;
+
+                    // 4 Bandas serpenteantes horizontales (duraciones de cruce entre 7.8s y 14.2s)
+                    float hLight1 = evalHorizontalSnake(evalUV, aspect, 8.4,  0.12, 0.74, 0.058, 7.2, 0.55, 0.72, 1.02);
+                    float hDark1  = evalHorizontalSnake(evalUV, aspect, 12.6, 0.63, 0.26, 0.064, 6.4, 0.42, 0.78, 1.06);
+                    float hLight2 = evalHorizontalSnake(evalUV, aspect, 10.6, 1.28, 0.46, 0.050, 8.1, 0.48, 0.66, 0.96);
+                    float hDark2  = evalHorizontalSnake(evalUV, aspect, 14.2, 1.74, 0.85, 0.054, 5.8, 0.38, 0.74, 1.00);
+
+                    // 4 Bandas serpenteantes verticales (duraciones de cruce entre 7.2s y 13.6s)
+                    float vLight1 = evalVerticalSnake(evalUV, 7.2,  0.34, 0.20, 0.055, 7.4, 0.58, 0.70, 1.00);
+                    float vDark1  = evalVerticalSnake(evalUV, 11.4, 0.88, 0.80, 0.060, 6.2, 0.44, 0.76, 1.05);
+                    float vLight2 = evalVerticalSnake(evalUV, 9.5,  1.45, 0.64, 0.048, 8.0, 0.50, 0.68, 0.95);
+                    float vDark2  = evalVerticalSnake(evalUV, 13.6, 1.92, 0.38, 0.052, 6.8, 0.40, 0.75, 1.02);
+
+                    float lightSnakes = clamp(hLight1 + hLight2 + vLight1 + vLight2, 0.0, 1.25);
+                    float darkSnakes  = clamp(hDark1 + hDark2 + vDark1 + vDark2, 0.0, 1.15);
+
+                    lumField += lightSnakes * 0.44 - darkSnakes * 0.27;
+                    lumField = clamp(lumField, 0.03, 0.97);
+
+                    // Entrelazado Bayer 4x4 entre celdas vecinas para reproducir la transición de glifos de la imagen adjunta
+                    float ditherShift = (bayer4x4(cellId) - 0.5) * 0.16;
+                    float ditheredLum = clamp(lumField + ditherShift, 0.0, 1.0);
+
+                    // Coordenadas enteras dentro del glifo 5x5 centrado en la celda 6x6 (dejando 1 micro-píxel de margen)
+                    float ix = localMicro.x;
+                    float iy = localMicro.y;
+                    float inGlyphBounds = (ix >= 1.0 && ix <= 5.0 && iy >= 1.0 && iy <= 5.0) ? 1.0 : 0.0;
+                    float ax = abs(ix - 3.0);
+                    float ay = abs(iy - 3.0);
+
+                    float pixelOn = 0.0;
+                    if (inGlyphBounds > 0.5) {
+                        if (ditheredLum < 0.14) {
+                            // Nivel 0 (Zonas más oscuras): puntos aislados dispersos
+                            float sparseMask = mod(cellId.x + cellId.y * 2.0, 3.0) < 0.5 ? 1.0 : 0.0;
+                            if (ax < 0.5 && ay < 0.5) pixelOn = sparseMask;
+                        } else if (ditheredLum < 0.29) {
+                            // Nivel 1: punto central 1x1 en cada celda
+                            if (ax < 0.5 && ay < 0.5) pixelOn = 1.0;
+                        } else if (ditheredLum < 0.44) {
+                            // Nivel 2: micro-cruz / diamante corto
+                            if ((ax + ay) <= 1.1) pixelOn = 1.0;
+                        } else if (ditheredLum < 0.60) {
+                            // Nivel 3: cruz '+' completa
+                            if ((ax < 0.5 && ay <= 2.1) || (ay < 0.5 && ax <= 2.1)) pixelOn = 1.0;
+                        } else if (ditheredLum < 0.77) {
+                            // Nivel 4: aspa diagonal '×' característica de la imagen de referencia
+                            if (abs(ax - ay) < 0.5 && ax <= 2.1) pixelOn = 1.0;
+                        } else {
+                            // Nivel 5 (Núcleo luminoso de las bandas): aspa '×' tejida con núcleo reforzado
+                            if ((abs(ax - ay) < 0.5 && ax <= 2.1) || (ax + ay) <= 1.1 || (ax > 1.5 && ay < 0.5) || (ay > 1.5 && ax < 0.5)) {
+                                pixelOn = 1.0;
+                            }
+                        }
+                    }
+
+                    // Variaciones exclusivas de oscuridad y luz a partir del color base del modelo activo (#212420 o #242020)
+                    vec3 darkSubstrate = uBaseColor * mix(0.54, 0.88, lumField);
+                    vec3 litGlyphTone  = uBaseColor * mix(1.16, 1.74, lumField);
+
+                    vec3 finalColor = mix(darkSubstrate, litGlyphTone, pixelOn);
+                    gl_FragColor = vec4(finalColor, 1.0);
+                }
+            `,
+            depthTest: false,
+            depthWrite: false
+        });
+
+        this.mesh = new THREE.Mesh(geometry, this.material);
+        this.mesh.name = "pixelated-serpentine-background";
+        this.mesh.frustumCulled = false;
+        this.mesh.renderOrder = -1000;
+        this.mesh.raycast = () => {};
+
+        this.scene.add(this.mesh);
+    }
+
+    onResize() {
+        if (!this.material) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        this.material.uniforms.uPixelRatio.value = dpr;
+        this.material.uniforms.uResolution.value.set(
+            Math.max(1, window.innerWidth * dpr),
+            Math.max(1, window.innerHeight * dpr)
+        );
+    }
+
+    update(dt) {
+        if (!this.material) return;
+        this.material.uniforms.uTime.value += dt;
+
+        const colorSpeed = this.bgCfg.colorTransitionSpeed || 2.4;
+        const blend = dt > 0 ? (1 - Math.exp(-colorSpeed * dt)) : 1.0;
+        this.currentBaseColor.lerp(this.targetBaseColor, blend);
+        this.material.uniforms.uBaseColor.value.copy(this.currentBaseColor);
+    }
+}
+
+/**
+ * Crea una superficie horizontal sólida cercana al modelo 3D con cuadrícula jerárquica
+ * que desaparece progresivamente a corta distancia del modelo para coexistir con el fondo animado pixelizado (Sección 2).
+ */
+function createInfiniteReferenceSurface(options = {}) {
+    const infCfg = SCENE_CONFIG.surface.infinitePlane || {};
+    const coreWidth = options.coreWidth || 47.3;
+    const coreDepth = options.coreDepth || 37.3;
+    const yLevel = options.yLevel !== undefined
+        ? options.yLevel
+        : (SCENE_CONFIG.surface.recuadroDepth - 0.045);
+
+    const expansion = infCfg.expansionMultiplier || 2.15;
+    const planeWidth = coreWidth * expansion;
+    const planeDepth = coreDepth * expansion;
+
+    const geometry = new THREE.PlaneGeometry(planeWidth, planeDepth, 1, 1);
+    geometry.rotateX(-Math.PI * 0.5);
+    geometry.translate(0, yLevel, 0);
+
+    const surfaceHex = options.surfaceColor !== undefined
+        ? options.surfaceColor
+        : (infCfg.surfaceColor || 0x151715);
+
+    const material = new THREE.ShaderMaterial({
+        uniforms: {
+            uCoreHalfSize: { value: new THREE.Vector2(coreWidth * 0.5, coreDepth * 0.5) },
+            uMajorStep: { value: options.majorStep || infCfg.majorGridStep || 10.0 },
+            uMinorStep: {
+                value: (options.majorStep || infCfg.majorGridStep || 10.0) /
+                    Math.max(1, infCfg.minorGridSubdivisions || 4)
+            },
+            uSurfaceColor: { value: new THREE.Color(surfaceHex) },
+            uMajorLineColor: { value: new THREE.Color(infCfg.majorLineColor || 0x565d68) },
+            uMinorLineColor: { value: new THREE.Color(infCfg.minorLineColor || 0x33373e) },
+            uAxisLineColor: { value: new THREE.Color(infCfg.axisLineColor || 0x68707e) },
+            uCoreOpacity: { value: infCfg.coreOpacity !== undefined ? infCfg.coreOpacity : 0.96 },
+            uMajorLineOpacity: { value: infCfg.majorLineOpacity !== undefined ? infCfg.majorLineOpacity : 0.36 },
+            uMinorLineOpacity: { value: infCfg.minorLineOpacity !== undefined ? infCfg.minorLineOpacity : 0.17 },
+            uFadeStart: { value: infCfg.fadeStartFactor !== undefined ? infCfg.fadeStartFactor : 0.66 },
+            uSurfaceFadeEnd: { value: infCfg.surfaceFadeEndFactor !== undefined ? infCfg.surfaceFadeEndFactor : 1.30 },
+            uFadeEnd: { value: infCfg.fadeEndFactor !== undefined ? infCfg.fadeEndFactor : 1.50 }
+        },
+        vertexShader: `
+            varying vec3 vWorldPos;
+            void main() {
+                vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+                vWorldPos = worldPosition.xyz;
+                gl_Position = projectionMatrix * viewMatrix * worldPosition;
+            }
+        `,
+        fragmentShader: `
+            varying vec3 vWorldPos;
+            uniform vec2 uCoreHalfSize;
+            uniform float uMajorStep;
+            uniform float uMinorStep;
+            uniform vec3 uSurfaceColor;
+            uniform vec3 uMajorLineColor;
+            uniform vec3 uMinorLineColor;
+            uniform vec3 uAxisLineColor;
+            uniform float uCoreOpacity;
+            uniform float uMajorLineOpacity;
+            uniform float uMinorLineOpacity;
+            uniform float uFadeStart;
+            uniform float uSurfaceFadeEnd;
+            uniform float uFadeEnd;
+
+            float computeGridLineFactor(vec2 coord, float stepSize, float thicknessPx) {
+                vec2 scaled = coord / max(0.0001, stepSize);
+                vec2 deriv = fwidth(scaled);
+                vec2 gridDist = abs(fract(scaled - 0.5) - 0.5) / max(deriv, vec2(0.0001));
+                float lineDist = min(gridDist.x, gridDist.y);
+                return 1.0 - smoothstep(0.0, thicknessPx, lineDist);
+            }
+
+            float computeAxisLineFactor(vec2 coord, float thicknessPx) {
+                vec2 deriv = max(fwidth(coord), vec2(0.0001));
+                vec2 axisDist = abs(coord) / deriv;
+                float minAxis = min(axisDist.x, axisDist.y);
+                return 1.0 - smoothstep(0.0, thicknessPx, minAxis);
+            }
+
+            void main() {
+                vec2 xz = vWorldPos.xz;
+
+                // Distancia adaptada a la silueta rectangular redondeada de cada modelo para que
+                // la superficie sólida se mantenga ceñida al entorno cercano del modelo (Sección 2)
+                vec2 normCoord = abs(xz) / max(uCoreHalfSize, vec2(1.0));
+                float boxDist = max(normCoord.x, normCoord.y);
+                float radialDist = length(normCoord);
+                vec2 cornerExcess = max(normCoord - vec2(0.72), vec2(0.0));
+                float roundedBoxDist = max(boxDist, 0.72 + length(cornerExcess));
+                float modelDist = mix(roundedBoxDist, radialDist, 0.34);
+
+                // Máscara exterior cercana al modelo que llega a 0 sin cortes ni bordes geométricos visibles
+                float outerHorizonMask = 1.0 - smoothstep(uFadeStart, uFadeEnd, modelDist);
+                outerHorizonMask = pow(max(0.0, outerHorizonMask), 1.35);
+
+                if (outerHorizonMask <= 0.001) {
+                    discard;
+                }
+
+                // La superficie sólida desaparece a corta distancia del modelo, dejando ver el fondo pixelizado
+                float surfaceFillFade = 1.0 - smoothstep(uFadeStart, uSurfaceFadeEnd, modelDist);
+                surfaceFillFade = pow(max(0.0, surfaceFillFade), 1.30);
+
+                // La cuadrícula cercana se atenúa progresivamente junto con la superficie
+                float minorGridFade = (1.0 - smoothstep(uFadeStart * 0.92, uSurfaceFadeEnd * 0.96, modelDist)) * outerHorizonMask;
+                float majorGridFade = (1.0 - smoothstep(uFadeStart, uFadeEnd, modelDist)) * outerHorizonMask;
+
+                float minorLine = computeGridLineFactor(xz, uMinorStep, 1.15) * uMinorLineOpacity * minorGridFade;
+                float majorLine = computeGridLineFactor(xz, uMajorStep, 1.35) * uMajorLineOpacity * majorGridFade;
+                float axisLine = computeAxisLineFactor(xz, 1.40) * (uMajorLineOpacity * 1.10) * majorGridFade;
+
+                float baseAlpha = uCoreOpacity * surfaceFillFade;
+                float lineAlpha = max(minorLine, max(majorLine, axisLine));
+                float finalAlpha = clamp(baseAlpha + lineAlpha * (1.0 - baseAlpha * 0.35), 0.0, 0.97) * outerHorizonMask;
+
+                if (finalAlpha <= 0.002) {
+                    discard;
+                }
+
+                vec3 color = uSurfaceColor;
+                color = mix(color, uMinorLineColor, clamp(minorLine * 1.8, 0.0, 1.0));
+                color = mix(color, uMajorLineColor, clamp(majorLine * 2.1, 0.0, 1.0));
+                color = mix(color, uAxisLineColor, clamp(axisLine * 2.0, 0.0, 1.0));
+
+                gl_FragColor = vec4(color, finalAlpha);
+            }
+        `,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        extensions: {
+            derivatives: true
+        }
+    });
+
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.name = options.name || "infinite-reference-plane";
+    mesh.receiveShadow = false;
+    mesh.renderOrder = -2;
+    // Evitar cualquier interferencia con el raycasting o selección de las bandas
+    mesh.raycast = () => {};
+
+    return mesh;
+}
 
 // 9.1 Constructor del Modelo de Buenos Aires (Barrio de San Nicolás)
 function createBuenosAiresModel(scene) {
@@ -3693,8 +5180,6 @@ function createBuenosAiresModel(scene) {
         tabExtension,
         gridColor,
         gridLineWidth,
-        baseColor,
-        baseOpacity,
         recuadroOuterSize,
         recuadroInnerSize,
         recuadroDepth,
@@ -3707,24 +5192,16 @@ function createBuenosAiresModel(scene) {
     const totalW = width + bandDef.width + tabExtension * 2;
     const totalD = depth + bandDef.width + tabExtension * 2;
 
-    // Superficie base y recuadros
+    // Superficie de referencia visualmente infinita + recuadros del modelo
     const surfaceGroup = new THREE.Group();
-    const baseGeo = new THREE.PlaneGeometry(totalW, totalD);
-    baseGeo.rotateX(-Math.PI * 0.5);
-    baseGeo.translate(0, recuadroDepth - 0.05, 0);
-
-    const baseMesh = new THREE.Mesh(
-        baseGeo,
-        new THREE.MeshStandardMaterial({
-            color: baseColor,
-            roughness: 0.92,
-            metalness: 0.02,
-            transparent: true,
-            opacity: baseOpacity
-        })
-    );
-    baseMesh.receiveShadow = true;
-    surfaceGroup.add(baseMesh);
+    const infinitePlaneMesh = createInfiniteReferenceSurface({
+        name: "buenos-aires-infinite-plane",
+        coreWidth: totalW,
+        coreDepth: totalD,
+        majorStep: 10.0,
+        yLevel: recuadroDepth - 0.045
+    });
+    surfaceGroup.add(infinitePlaneMesh);
 
     const gridMat = new THREE.MeshBasicMaterial({ color: gridColor, side: THREE.DoubleSide });
     const linePositions = [];
@@ -3920,23 +5397,18 @@ function createValparaisoModel(scene) {
 
     const surfaceGroup = new THREE.Group();
 
-    // Superficie base discreta 4:3
-    const baseGeo = new THREE.PlaneGeometry(totalW, totalD);
-    baseGeo.rotateX(-Math.PI * 0.5);
-    baseGeo.translate(0, recuadroDepth - 0.05, 0);
-
-    const baseMesh = new THREE.Mesh(
-        baseGeo,
-        new THREE.MeshStandardMaterial({
-            color: baseColor,
-            roughness: 0.92,
-            metalness: 0.02,
-            transparent: true,
-            opacity: baseOpacity
-        })
-    );
-    baseMesh.receiveShadow = true;
-    surfaceGroup.add(baseMesh);
+    // Superficie de referencia cercana adaptada a las dimensiones del modelo de Valparaíso
+    const infinitePlaneMesh = createInfiniteReferenceSurface({
+        name: "valparaiso-infinite-plane",
+        coreWidth: totalW,
+        coreDepth: totalD,
+        majorStep: 10.0,
+        yLevel: recuadroDepth - 0.045,
+        surfaceColor:
+            (SCENE_CONFIG.surface.infinitePlane && SCENE_CONFIG.surface.infinitePlane.valparaisoSurfaceColor) ||
+            0x171515
+    });
+    surfaceGroup.add(infinitePlaneMesh);
 
     const darkBlockMat = new THREE.MeshStandardMaterial({ color: recuadroDarkColor, roughness: 0.88, metalness: 0.04 });
     const midBlockMat = new THREE.MeshStandardMaterial({ color: recuadroMidColor, roughness: 0.85, metalness: 0.05 });
@@ -4529,11 +6001,12 @@ class StreetInfoPanelController {
 // ==========================================================
 
 class BandInteractionManager {
-    constructor(camera, domElement, initialBands, infoPanel) {
+    constructor(camera, domElement, initialBands, infoPanel, cameraController = null) {
         this.camera = camera;
         this.domElement = domElement;
         this.bands = initialBands || [];
         this.infoPanel = infoPanel;
+        this.cameraController = cameraController;
 
         this.hoveredBand = null;
         this.selectedBand = null;
@@ -4545,6 +6018,7 @@ class BandInteractionManager {
 
         this.bandAtPointerDown = null;
         this.returningLockedBand = null;
+        this.hoverExitGraceElapsed = 0;
         this.pointerDownPos = { x: 0, y: 0 };
 
         this.raycaster = new THREE.Raycaster();
@@ -4650,6 +6124,8 @@ class BandInteractionManager {
 
         if (targetBand && targetBand.isFilterEnabled) {
             this.selectBand(targetBand);
+        } else if (this.selectedBand) {
+            this.clearSelectedBand(true);
         }
     }
 
@@ -4669,11 +6145,34 @@ class BandInteractionManager {
         this.isInfoPanelOpen = true;
         this.activePanelTab = "informacion";
 
+        // Centrar suavemente la cúspide del arco hacia el punto focal de la banda y su etiqueta
+        if (band.label && band.config.length > 0) {
+            const isH = band.config.orientation === "horizontal";
+            const bandCenterU = isH ? band.config.position.x : band.config.position.z;
+            const labelU = isH ? band.label.config.position.x : band.label.config.position.z;
+            const focusU = THREE.MathUtils.lerp(bandCenterU, labelU, 0.35);
+            const focusNormU = THREE.MathUtils.clamp(
+                ((focusU - bandCenterU) / band.config.length) + 0.5,
+                0.28,
+                0.72
+            );
+            band.targetNormU = focusNormU;
+        } else {
+            band.targetNormU = 0.5;
+        }
+        band.targetLateral = 0;
+
         band.setSelected(true);
         this.infoPanel.openForBand(band, this.activePanelTab);
+
+        if (this.cameraController) {
+            this.cameraController.focusOnBand(band);
+        }
     }
 
     clearSelectedBand(closePanelToo = false) {
+        const hadSelectedBand = Boolean(this.selectedBand);
+
         if (this.selectedBand) {
             const prev = this.selectedBand;
             this.selectedBand = null;
@@ -4687,6 +6186,10 @@ class BandInteractionManager {
 
         this.isInfoPanelOpen = false;
         this.domElement.classList.remove("is-hovering-band");
+
+        if (hadSelectedBand && this.cameraController) {
+            this.cameraController.clearBandFocus();
+        }
 
         if (closePanelToo && this.infoPanel && this.infoPanel.isOpen) {
             this.infoPanel.close(false);
@@ -4710,6 +6213,7 @@ class BandInteractionManager {
         if (this.hoveredBand) {
             const prevHover = this.hoveredBand;
             this.hoveredBand = null;
+            this.hoverExitGraceElapsed = 0;
             this.returningLockedBand = prevHover;
             prevHover.onCursorLeave();
         }
@@ -4738,12 +6242,15 @@ class BandInteractionManager {
             const b = this.bands[i];
             if (b.isFilterEnabled) {
                 targets.push(b.mesh, b.restColliderMesh);
+                if (b.volumeHitboxMesh) {
+                    targets.push(b.volumeHitboxMesh);
+                }
             }
         }
         return targets;
     }
 
-    update(isDraggingCamera) {
+    update(isDraggingCamera, dt = 0.016) {
         if (this.isTransitionLocked) {
             this.domElement.classList.remove("is-hovering-band");
             return;
@@ -4772,37 +6279,57 @@ class BandInteractionManager {
 
             const band = this.hoveredBand;
             const hoverTargets = [band.mesh, band.restColliderMesh];
+            if (band.volumeHitboxMesh) {
+                hoverTargets.push(band.volumeHitboxMesh);
+            }
             const hoverHits = this.raycaster.intersectObjects(hoverTargets, false);
 
-            this.horizontalPlane.constant = -band.currentElevation * 0.45;
-            const hasPlaneHit = this.raycaster.ray.intersectPlane(
-                this.horizontalPlane,
-                this.planeHitPoint
-            );
+            const isHorizontal = band.config.orientation === "horizontal";
+            const maxLong = band.config.length * 0.5;
+            const maxTrans = band.config.width * 0.94;
 
             let stillInElasticCorridor = false;
-            if (hasPlaneHit) {
-                const isHorizontal = band.config.orientation === "horizontal";
-                const longDelta = isHorizontal
-                    ? Math.abs(this.planeHitPoint.x - band.config.position.x)
-                    : Math.abs(this.planeHitPoint.z - band.config.position.z);
-                const transCoord = isHorizontal
-                    ? (this.planeHitPoint.z - band.config.position.z)
-                    : (this.planeHitPoint.x - band.config.position.x);
+            let bestCorridorPoint = null;
+            let bestTransDiff = Infinity;
 
-                const maxLong = band.config.length * 0.5;
-                const maxTrans = band.config.width * 0.82;
-                if (
-                    longDelta <= maxLong &&
-                    Math.abs(transCoord - band.currentLateral * 0.5) <= maxTrans
-                ) {
-                    stillInElasticCorridor = true;
+            // Muestrear múltiples planos a lo largo de la elevación de la banda y sus capas secundarias
+            const candidatePlanesY = [
+                0.0,
+                band.currentElevation * 0.25,
+                band.currentElevation * 0.55,
+                band.currentElevation * 0.85
+            ];
+            for (let pIdx = 0; pIdx < candidatePlanesY.length; pIdx++) {
+                this.horizontalPlane.constant = -candidatePlanesY[pIdx];
+                if (this.raycaster.ray.intersectPlane(this.horizontalPlane, this.planeHitPoint)) {
+                    const longDelta = isHorizontal
+                        ? Math.abs(this.planeHitPoint.x - band.config.position.x)
+                        : Math.abs(this.planeHitPoint.z - band.config.position.z);
+                    const transCoord = isHorizontal
+                        ? (this.planeHitPoint.z - band.config.position.z)
+                        : (this.planeHitPoint.x - band.config.position.x);
+                    const transDiff = Math.abs(transCoord - band.currentLateral * 0.5);
+
+                    if (longDelta <= maxLong && transDiff <= maxTrans && transDiff < bestTransDiff) {
+                        stillInElasticCorridor = true;
+                        bestTransDiff = transDiff;
+                        bestCorridorPoint = this.planeHitPoint.clone();
+                    }
                 }
             }
 
             if (hoverHits.length > 0 || stillInElasticCorridor) {
-                const trackPoint = hasPlaneHit ? this.planeHitPoint : hoverHits[0].point;
+                this.hoverExitGraceElapsed = 0;
+                const trackPoint = hoverHits.length > 0 ? hoverHits[0].point : bestCorridorPoint;
                 band.onCursorHover(trackPoint);
+                this.domElement.classList.add("is-hovering-band");
+                return;
+            }
+
+            // Tolerancia temporal de salida (Sección 1.4) para evitar fluctuaciones mínimas del raycasting
+            const graceLimit = SCENE_CONFIG.bandDefaults.hoverExitGraceDuration || 0.11;
+            this.hoverExitGraceElapsed += dt;
+            if (this.hoverExitGraceElapsed < graceLimit) {
                 this.domElement.classList.add("is-hovering-band");
                 return;
             }
@@ -4915,8 +6442,97 @@ class ChromaticFilterController {
 }
 
 // ==========================================================
-// 13. CONTROLADOR DE CÁMARA ORBITAL Y TRANSICIÓN CINEMATOGRÁFICA
+// 13. CONTROLADOR DE CÁMARA ORBITAL, ENFOQUE DE BANDA Y TRANSICIÓN CINEMATOGRÁFICA
 // ==========================================================
+
+/**
+ * Calcula el menor desplazamiento angular con signo entre dos ángulos en radianes.
+ */
+function computeShortestAngleDelta(fromAngle, toAngle) {
+    const twoPi = Math.PI * 2;
+    let delta = (toAngle - fromAngle) % twoPi;
+    if (delta > Math.PI) delta -= twoPi;
+    if (delta < -Math.PI) delta += twoPi;
+    return delta;
+}
+
+/**
+ * Calcula el objetivo 3D (target) y la perspectiva tipo isométrica óptima para enfocar una banda seleccionada,
+ * permitiendo apreciar su color, etiqueta, volumen y todas sus bandas secundarias desplegadas (Sección 3).
+ */
+function computeSelectedBandCameraFocusPose(band, currentAzimuthAngle = 0.5) {
+    const cfg = SCENE_CONFIG.camera;
+    const pos = band.config.position;
+    const isHorizontal = band.config.orientation === "horizontal";
+
+    const lblPos = (band.label && band.label.config && band.label.config.position)
+        ? band.label.config.position
+        : pos;
+
+    // Punto focal centrado en la banda seleccionada, ponderado suavemente hacia su etiqueta 3D
+    const focusX = THREE.MathUtils.lerp(pos.x, lblPos.x, 0.35);
+    const focusZ = THREE.MathUtils.lerp(pos.z, lblPos.z, 0.35);
+
+    // Altura focal a media elevación de la montaña para encuadrar tanto la cumbre y su etiqueta como todas las capas secundarias inferiores
+    const maxElev = band.config.maxElevation || SCENE_CONFIG.bandDefaults.maxElevation;
+    const thickness = band.config.thickness || SCENE_CONFIG.bandDefaults.thickness;
+    const focusY = (maxElev + thickness) * 0.47;
+
+    // Distancia adaptada a la longitud y altura de montaña de la banda para no cortar las bandas secundarias ni perder contexto
+    const focusRadius = THREE.MathUtils.clamp(
+        (cfg.focusBaseRadius || 27.0) +
+        band.config.length * (cfg.focusLengthRadiusFactor || 0.34) +
+        maxElev * (cfg.focusElevationRadiusFactor || 0.36),
+        cfg.focusMinRadius || 34.0,
+        cfg.focusMaxRadius || 48.0
+    );
+
+    // Ángulo polar tipo isométrico (~61.9° respecto a +Y, ~28.1° sobre el plano horizontal)
+    const focusPolarAngle = THREE.MathUtils.clamp(
+        cfg.focusPolarAngle || 1.08,
+        cfg.minPolarAngle,
+        cfg.maxPolarAngle
+    );
+
+    // Candidatos de ángulo azimutal tipo isométrico que muestran de perfil oblicuo las capas secundarias y la etiqueta
+    let candidateAzimuths;
+    if (isHorizontal) {
+        if (focusX < -4.0) {
+            candidateAzimuths = [0.44, -0.38];
+        } else if (focusX > 4.0) {
+            candidateAzimuths = [-0.44, 0.38];
+        } else {
+            candidateAzimuths = [0.46, -0.46];
+        }
+    } else {
+        if (focusX < -2.0) {
+            candidateAzimuths = [0.94, -0.82];
+        } else if (focusX > 2.0) {
+            candidateAzimuths = [-0.94, 0.82];
+        } else {
+            candidateAzimuths = [0.92, -0.92];
+        }
+    }
+
+    let bestTargetAzimuth = currentAzimuthAngle + computeShortestAngleDelta(currentAzimuthAngle, candidateAzimuths[0]);
+    let minAbsDelta = Math.abs(bestTargetAzimuth - currentAzimuthAngle);
+
+    for (let i = 1; i < candidateAzimuths.length; i++) {
+        const candidate = currentAzimuthAngle + computeShortestAngleDelta(currentAzimuthAngle, candidateAzimuths[i]);
+        const absDelta = Math.abs(candidate - currentAzimuthAngle);
+        if (absDelta < minAbsDelta * 0.82) {
+            minAbsDelta = absDelta;
+            bestTargetAzimuth = candidate;
+        }
+    }
+
+    return {
+        targetPosition: new THREE.Vector3(focusX, focusY, focusZ),
+        focusRadius,
+        focusPolarAngle,
+        focusAzimuthAngle: bestTargetAzimuth
+    };
+}
 
 class OrbitalCameraController {
     constructor(camera, domElement) {
@@ -4924,7 +6540,14 @@ class OrbitalCameraController {
         this.domElement = domElement;
         this.cfg = SCENE_CONFIG.camera;
 
+        // Pivote orbital (target 3D de la cámara): (0,0,0) en vista general, o centro de la banda seleccionada
+        this.orbitPivot = new THREE.Vector3(0, 0, 0);
+        this.targetOrbitPivot = new THREE.Vector3(0, 0, 0);
+        this.lookTargetOffset = new THREE.Vector3(0, 0, 0);
         this.target = new THREE.Vector3(0, 0, 0);
+
+        this.isFocusedOnBand = false;
+        this.focusedBand = null;
 
         this.radius = this.cfg.initialRadius;
         this.targetRadius = this.cfg.initialRadius;
@@ -4985,6 +6608,7 @@ class OrbitalCameraController {
             this.previousPointerPos.x = e.clientX;
             this.previousPointerPos.y = e.clientY;
 
+            // El usuario conserva rotación orbital libre alrededor del target actual (banda seleccionada o modelo general)
             this.targetAzimuthAngle -= dx * this.cfg.dragSensitivity;
             this.targetPolarAngle = THREE.MathUtils.clamp(
                 this.targetPolarAngle - dy * this.cfg.dragSensitivity,
@@ -5018,6 +6642,37 @@ class OrbitalCameraController {
         );
     }
 
+    /**
+     * Enfoca suavemente la cámara en la banda principal seleccionada desde una perspectiva
+     * tridimensional tipo isométrica, manteniendo la libertad de rotación orbital alrededor de ella.
+     */
+    focusOnBand(band) {
+        if (!band || this.transitionState !== "NONE") return;
+
+        const focusPose = computeSelectedBandCameraFocusPose(band, this.azimuthAngle);
+        this.isFocusedOnBand = true;
+        this.focusedBand = band;
+
+        this.targetOrbitPivot.copy(focusPose.targetPosition);
+        this.targetRadius = focusPose.focusRadius;
+        this.targetPolarAngle = focusPose.focusPolarAngle;
+        this.targetAzimuthAngle = focusPose.focusAzimuthAngle;
+    }
+
+    /**
+     * Regresa suavemente la cámara y su target al comportamiento general del modelo al deseleccionar la banda.
+     */
+    clearBandFocus() {
+        this.isFocusedOnBand = false;
+        this.focusedBand = null;
+        this.targetOrbitPivot.set(0, 0, 0);
+
+        if (this.transitionState === "NONE") {
+            this.targetPolarAngle = this.cfg.initialPolarAngle;
+            this.targetRadius = this.cfg.initialRadius;
+        }
+    }
+
     // Inicia la transición cinematográfica en dos fases (Ascenso a contrapicado -> Cambio -> Descenso a picado)
     startModelTransition(onHiddenSwap, onComplete) {
         if (this.transitionState !== "NONE") return;
@@ -5025,6 +6680,12 @@ class OrbitalCameraController {
         this.isPointerDown = false;
         this.isDragging = false;
         this.domElement.classList.remove("is-dragging");
+
+        this.isFocusedOnBand = false;
+        this.focusedBand = null;
+        this.orbitPivot.set(0, 0, 0);
+        this.targetOrbitPivot.set(0, 0, 0);
+        this.lookTargetOffset.set(0, 0, 0);
 
         this.transitionState = "ASCENDING";
         this.transitionElapsed = 0;
@@ -5043,20 +6704,17 @@ class OrbitalCameraController {
             this.transitionElapsed += dt;
             const dur1 = this.cfg.transitionAscentDuration;
             const t = Math.min(1.0, this.transitionElapsed / dur1);
-            // Curva suave de aceleración que mantiene continuidad al llegar al cenit del giro
             const easeIn = t * t * (2.2 - 1.2 * t);
 
-            // Giro ligero hacia la derecha y ascenso mientras la mirada sube a ángulo contrapicado (+Y alto)
-            // De este modo la superficie queda completamente fuera del borde inferior del campo de visión
             this.azimuthAngle = this.startTransAzimuth + easeIn * 0.56;
             this.polarAngle = THREE.MathUtils.lerp(this.startTransPolar, 0.72, easeIn);
             this.radius = THREE.MathUtils.lerp(this.startTransRadius, this.cfg.initialRadius * 1.05, easeIn);
-            this.target.set(0, easeIn * 124.0, 0);
+            this.orbitPivot.set(0, 0, 0);
+            this.lookTargetOffset.set(0, easeIn * 124.0, 0);
 
             this.updateCameraTransform();
 
             if (t >= 1.0) {
-                // La superficie está 100% fuera de cámara: ejecutar el cambio de modelo y esperar a que esté listo
                 if (typeof this.onHiddenSwapCallback === "function") {
                     this.onHiddenSwapCallback();
                 }
@@ -5071,13 +6729,13 @@ class OrbitalCameraController {
             this.transitionElapsed += dt;
             const dur2 = this.cfg.transitionDescentDuration;
             const t = Math.min(1.0, this.transitionElapsed / dur2);
-            // Desaceleración suave desde el lado izquierdo pasando de contrapicado a ángulo picado
             const easeOut = 1 - Math.pow(1 - t, 3.0);
 
             this.azimuthAngle = this.startTransAzimuth + easeOut * 0.56;
             this.polarAngle = THREE.MathUtils.lerp(0.72, this.cfg.initialPolarAngle, easeOut);
             this.radius = THREE.MathUtils.lerp(this.cfg.initialRadius * 1.05, this.cfg.initialRadius, easeOut);
-            this.target.set(0, (1.0 - easeOut) * 124.0, 0);
+            this.orbitPivot.set(0, 0, 0);
+            this.lookTargetOffset.set(0, (1.0 - easeOut) * 124.0, 0);
 
             this.targetAzimuthAngle = this.azimuthAngle;
             this.targetPolarAngle = this.polarAngle;
@@ -5086,7 +6744,9 @@ class OrbitalCameraController {
             this.updateCameraTransform();
 
             if (t >= 1.0) {
-                this.target.set(0, 0, 0);
+                this.orbitPivot.set(0, 0, 0);
+                this.targetOrbitPivot.set(0, 0, 0);
+                this.lookTargetOffset.set(0, 0, 0);
                 this.transitionState = "NONE";
                 this.autoRotateBlend = 0.25;
                 this.updateCameraTransform();
@@ -5098,10 +6758,10 @@ class OrbitalCameraController {
             return;
         }
 
-        // 2. Comportamiento orbital normal
+        // 2. Comportamiento orbital (en vista general o enfocado en una banda seleccionada)
         if (this.isDragging) {
             this.autoRotateBlend = 0;
-        } else if (isBandInteractionActive) {
+        } else if (isBandInteractionActive || this.isFocusedOnBand) {
             const decel = 1 - Math.exp(-this.cfg.pauseDecelSpeed * dt);
             this.autoRotateBlend = THREE.MathUtils.lerp(this.autoRotateBlend, 0.0, decel);
         } else {
@@ -5109,14 +6769,18 @@ class OrbitalCameraController {
             this.autoRotateBlend = THREE.MathUtils.lerp(this.autoRotateBlend, 1.0, accel);
         }
 
-        if (!this.isDragging) {
+        if (!this.isDragging && !this.isFocusedOnBand) {
             this.targetAzimuthAngle += this.cfg.autoRotateSpeed * this.autoRotateBlend * dt;
         }
 
         const smooth = 1 - Math.exp(-this.cfg.dampingFactor * dt);
+        const pivotSmooth = 1 - Math.exp(-(this.cfg.pivotDampingFactor || 7.5) * dt);
+
         this.azimuthAngle = THREE.MathUtils.lerp(this.azimuthAngle, this.targetAzimuthAngle, smooth);
         this.polarAngle = THREE.MathUtils.lerp(this.polarAngle, this.targetPolarAngle, smooth);
         this.radius = THREE.MathUtils.lerp(this.radius, this.targetRadius, smooth);
+        this.orbitPivot.lerp(this.targetOrbitPivot, pivotSmooth);
+        this.lookTargetOffset.set(0, 0, 0);
 
         this.updateCameraTransform();
     }
@@ -5128,11 +6792,12 @@ class OrbitalCameraController {
         const cosTheta = Math.cos(this.azimuthAngle);
 
         this.camera.position.set(
-            this.radius * sinPhi * sinTheta,
-            this.radius * cosPhi,
-            this.radius * sinPhi * cosTheta
+            this.orbitPivot.x + this.radius * sinPhi * sinTheta,
+            this.orbitPivot.y + this.radius * cosPhi,
+            this.orbitPivot.z + this.radius * sinPhi * cosTheta
         );
 
+        this.target.copy(this.orbitPivot).add(this.lookTargetOffset);
         this.camera.lookAt(this.target);
     }
 }
@@ -5141,20 +6806,61 @@ class OrbitalCameraController {
 // 14. REGISTRO GLOBAL Y API MULTIMODELO
 // ==========================================================
 
+/**
+ * Garantiza que el contenedor del menú de filtros cromáticos mantenga exactamente
+ * las mismas dimensiones, ancho, altura y posición al alternar entre modelos (Sección 5).
+ */
+function enforceUniformFilterMenuDimensions() {
+    const filterSection = document.querySelector(".chromatic-filters");
+    if (!filterSection) return null;
+
+    const isMobile = window.innerWidth <= 820;
+    const fixedWidth = isMobile
+        ? `${Math.min(268, Math.max(200, window.innerWidth - 35))}px`
+        : "268px";
+
+    filterSection.style.width = fixedWidth;
+    filterSection.style.minWidth = fixedWidth;
+    filterSection.style.maxWidth = fixedWidth;
+    filterSection.style.flexShrink = "0";
+    filterSection.style.alignSelf = "flex-start";
+
+    const rect = filterSection.getBoundingClientRect();
+    return {
+        width: Math.round(rect.width),
+        height: Math.round(rect.height),
+        top: Math.round(rect.top),
+        left: Math.round(rect.left)
+    };
+}
+
 const SCENE_REGISTRY = {
     activeModelKey: "buenos-aires",
     models: {},
+    backgroundSystem: null,
     infoPanel: null,
     filterController: null,
     interactionManager: null,
     cameraController: null,
     compositionModule: {
         computeGlobalBandTotalScale,
+        computeGlobalDominantCategoryScale,
+        determineBandPredominantColor,
+        getPredominantColorResponseCount,
+        computeBandWaveAmplitude,
+        computeBandWaveSpeedAndProfile,
+        computeBandHorizontalMicroOscillationParams,
+        computeBandWaveParameters,
         computePrincipalBandHeight,
         computeSingleColorIntensity,
+        adjustLowResponseChromaticIntensity,
         computeProportionalChromaticMix,
         orderSecondaryColorGroups,
-        distributeSecondaryBands
+        distributeSecondaryBands,
+        computeSelectedBandCameraFocusPose,
+        createInfiniteReferenceSurface,
+        PixelatedSerpentineBackground3D,
+        enforceUniformFilterMenuDimensions
     },
 
     getActiveModel() {
@@ -5230,10 +6936,12 @@ function initInteractiveScene() {
     rimLight.position.set(-24, 20, -22);
     scene.add(rimLight);
 
-    // 1. Construir ambos modelos 3D de manera independiente y precompilarlos en GPU
+    // 1. Construir fondo animado pixelizado y ambos modelos 3D de manera independiente, precompilándolos en GPU
+    const backgroundSystem = new PixelatedSerpentineBackground3D(scene, "buenos-aires");
     const buenosAiresModel = createBuenosAiresModel(scene);
     const valparaisoModel = createValparaisoModel(scene);
 
+    SCENE_REGISTRY.backgroundSystem = backgroundSystem;
     SCENE_REGISTRY.models["buenos-aires"] = buenosAiresModel;
     SCENE_REGISTRY.models["valparaiso"] = valparaisoModel;
     SCENE_REGISTRY.activeModelKey = "buenos-aires";
@@ -5271,12 +6979,14 @@ function initInteractiveScene() {
         camera,
         renderer.domElement,
         buenosAiresModel.bands,
-        infoPanel
+        infoPanel,
+        cameraController
     );
     const filterController = new ChromaticFilterController(
         [buenosAiresModel, valparaisoModel],
         interactionManager
     );
+    enforceUniformFilterMenuDimensions();
 
     SCENE_REGISTRY.infoPanel = infoPanel;
     SCENE_REGISTRY.interactionManager = interactionManager;
@@ -5296,9 +7006,10 @@ function initInteractiveScene() {
             const incomingModel = SCENE_REGISTRY.models[targetKey];
             if (!incomingModel) return;
 
-            // Bloquear interacciones y cerrar panel activo antes de iniciar el ascenso
+            // Bloquear interacciones, iniciar transición cromática del fondo pixelizado y cerrar panel activo antes del ascenso
             switchBtn.disabled = true;
             interactionManager.setTransitionLocked(true);
+            backgroundSystem.setTargetModel(targetKey);
 
             cameraController.startModelTransition(
                 // Callback ejecutado cuando el mapa está 100% fuera del campo de visión (en ángulo contrapicado)
@@ -5320,10 +7031,11 @@ function initInteractiveScene() {
                     SCENE_REGISTRY.activeModelKey = targetKey;
                     interactionManager.setActiveModelBands(incomingModel.bands);
 
-                    // Actualizar identidad geográfica y etiqueta del botón
+                    // Actualizar identidad geográfica y etiqueta del botón conservando dimensiones uniformes del menú de filtros
                     if (geoCityEl) geoCityEl.textContent = incomingModel.city;
                     if (geoNeighborhoodEl) geoNeighborhoodEl.textContent = incomingModel.neighborhood;
                     if (switchLabel) switchLabel.textContent = incomingModel.switchButtonText;
+                    enforceUniformFilterMenuDimensions();
                 },
                 // Callback ejecutado cuando la cámara finaliza el descenso y recupera el ángulo picado
                 () => {
@@ -5342,6 +7054,8 @@ function initInteractiveScene() {
         camera.updateProjectionMatrix();
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        backgroundSystem.onResize();
+        enforceUniformFilterMenuDimensions();
     });
 
     let lastTime = performance.now();
@@ -5354,7 +7068,8 @@ function initInteractiveScene() {
 
         const activeModel = SCENE_REGISTRY.getActiveModel();
 
-        interactionManager.update(cameraController.isDragging);
+        backgroundSystem.update(dt);
+        interactionManager.update(cameraController.isDragging, dt);
         cameraController.update(dt, interactionManager.hasActiveBandInteraction());
 
         if (activeModel) {
