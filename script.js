@@ -811,7 +811,7 @@ const VALPARAISO_RAW_RECORDS = [
     {
         id: "valpo-banda-prat-sotomayor-serrano",
         type: "horizontal",
-        name: "Prat",
+        name: "Sotomayor",
         labelText: "Sotomayor",
         green: 3,
         yellow: 0,
@@ -3040,14 +3040,17 @@ function createBandLabelTextures(text) {
 }
 
 function createStaticLandmarkTexture(lines, options = {}) {
+    const lineArray = Array.isArray(lines) ? lines : [lines];
     const {
         color = "#94a3b8",
         fontWeight = "600",
-        italic = false
+        italic = false,
+        canvasW = 512,
+        canvasH = lineArray.length >= 3 ? 384 : 160,
+        fontSize = lineArray.length >= 3 ? 82 : 38,
+        lineHeight = Math.round((lineArray.length >= 3 ? 82 : 38) * 1.16)
     } = options;
 
-    const canvasW = 512;
-    const canvasH = 160;
     const aspect = canvasW / canvasH;
 
     const canvas = document.createElement("canvas");
@@ -3057,13 +3060,11 @@ function createStaticLandmarkTexture(lines, options = {}) {
 
     ctx.clearRect(0, 0, canvasW, canvasH);
     const stylePrefix = italic ? "italic " : "";
-    ctx.font = `${stylePrefix}${fontWeight} 38px "Poppins", "Segoe UI", sans-serif`;
+    ctx.font = `${stylePrefix}${fontWeight} ${fontSize}px "Poppins", "Segoe UI", sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillStyle = color;
 
-    const lineArray = Array.isArray(lines) ? lines : [lines];
-    const lineHeight = 44;
     const startY = canvasH * 0.5 - ((lineArray.length - 1) * lineHeight) * 0.5;
 
     lineArray.forEach((line, idx) => {
@@ -7303,6 +7304,40 @@ function createBuenosAiresModel(scene) {
         });
     }
 
+    // 5.3. Recuadro derecho (r1-c3, entre Viamonte x = +10.0 y Av. Córdoba x = +20.0, cz = 0.0):
+    // Texto grande integrado directamente sobre la superficie que dice «Plaza Lavalle Norte» (Sección 1)
+    const baRightBlock = blocksByCoordKey.get("r1-c3");
+    if (baRightBlock) {
+        const { texture: plnTexture, aspect: plnAspect } = createStaticLandmarkTexture(
+            ["Plaza", "Lavalle", "Norte"],
+            {
+                color: "#a8b6c8",
+                fontWeight: "600",
+                canvasW: 512,
+                canvasH: 384,
+                fontSize: 88,
+                lineHeight: 102
+            }
+        );
+        const plnTargetW = baRightBlock.innerBounds.width * 0.86; // ~3.87 dentro de 4.5
+        const plnTargetH = Math.min(baRightBlock.innerBounds.depth * 0.84, plnTargetW / plnAspect);
+        const plnGeo = new THREE.PlaneGeometry(plnTargetW, plnTargetH);
+        const plnMat = new THREE.MeshBasicMaterial({
+            map: plnTexture,
+            transparent: true,
+            opacity: 0.94,
+            depthWrite: false,
+            side: THREE.DoubleSide
+        });
+        const plnMesh = new THREE.Mesh(plnGeo, plnMat);
+        plnMesh.name = "ba-texto-plaza-lavalle-norte";
+        plnMesh.position.set(baRightBlock.center.x, recuadroDepth + 0.03, baRightBlock.center.z);
+        plnMesh.rotation.order = "XYZ";
+        plnMesh.rotation.set(-Math.PI * 0.5, 0, 0);
+        plnMesh.raycast = () => {};
+        surfaceGroup.add(plnMesh);
+    }
+
     rootGroup.add(surfaceGroup);
 
     // Bandas y etiquetas 3D
@@ -7529,41 +7564,72 @@ function createValparaisoModel(scene) {
     lineGeo.setAttribute("position", new THREE.Float32BufferAttribute(linePositions, 3));
     surfaceGroup.add(new THREE.LineSegments(lineGeo, new THREE.LineBasicMaterial({ color: gridColor })));
 
-    // Textos 3D de hitos geográficos acostados del mapa de Barrio Puerto
+    // Textos 3D sobre la superficie de Barrio Puerto (Sección 1):
+    // - Se conserva únicamente el texto de «Plaza Sotomayor», ampliado considerablemente sobre su cuadro.
+    // - Se eliminan los textos no esenciales de sitios sobre la superficie («Ascensor», «Estación Puerto», «Puerto», «Plaza Echaurren»),
+    //   manteniendo intactos los descriptores espaciales de «ascensor» y «plaza-echaurren» para que sus modelos 3D conserven su ubicación exacta.
     const landmarks = [
-        { id: "plaza-sotomayor", lines: ["Plaza", "Sotomayor"], x: -12.4, z: 0.0, y: recuadroDepth + 0.03, size: 1.05, rotZ: 0, color: "#94a3b8" },
-        { id: "ascensor", lines: ["Ascensor", "Cordillera"], x: 7.5, z: -17.55, y: -0.08, size: 0.86, rotZ: 0, color: "#8a94a6" },
-        { id: "estacion-puerto", lines: ["Estación", "Puerto"], x: -16.8, z: 17.65, y: -0.08, size: 0.84, rotZ: 0, color: "#8a94a6", italic: true },
-        { id: "puerto", lines: ["Puerto"], x: 2.2, z: 17.55, y: -0.08, size: 0.90, rotZ: 0, color: "#94a3b8" },
-        { id: "plaza-echaurren", lines: ["Plaza", "Echaurren"], x: 23.25, z: -10.0, y: -0.08, size: 0.85, rotZ: Math.PI * 0.5, color: "#8a94a6" }
+        {
+            id: "plaza-sotomayor",
+            lines: ["Plaza", "Sotomayor"],
+            x: -12.4,
+            z: 0.0,
+            y: recuadroDepth + 0.03,
+            size: 2.34,
+            rotZ: 0,
+            color: "#a8b6c8",
+            canvasW: 512,
+            canvasH: 320,
+            fontSize: 80,
+            lineHeight: 96,
+            showTextMesh: true
+        },
+        { id: "ascensor", lines: ["Ascensor", "Cordillera"], x: 7.5, z: -17.55, y: -0.08, size: 0.86, rotZ: 0, color: "#8a94a6", showTextMesh: false },
+        { id: "estacion-puerto", lines: ["Estación", "Puerto"], x: -16.8, z: 17.65, y: -0.08, size: 0.84, rotZ: 0, color: "#8a94a6", italic: true, showTextMesh: false },
+        { id: "puerto", lines: ["Puerto"], x: 2.2, z: 17.55, y: -0.08, size: 0.90, rotZ: 0, color: "#94a3b8", showTextMesh: false },
+        { id: "plaza-echaurren", lines: ["Plaza", "Echaurren"], x: 23.25, z: -10.0, y: -0.08, size: 0.85, rotZ: Math.PI * 0.5, color: "#8a94a6", showTextMesh: false }
     ];
 
     const landmarkMeshes = [];
     const landmarksById = new Map();
 
     landmarks.forEach((lm) => {
-        const { texture, aspect } = createStaticLandmarkTexture(lm.lines, {
-            color: lm.color,
-            italic: Boolean(lm.italic)
-        });
+        const defaultAspect = (lm.canvasW || 512) / (lm.canvasH || 160);
+        let mesh = null;
+        let aspect = defaultAspect;
+
+        if (lm.showTextMesh) {
+            const texData = createStaticLandmarkTexture(lm.lines, {
+                color: lm.color,
+                italic: Boolean(lm.italic),
+                canvasW: lm.canvasW || 512,
+                canvasH: lm.canvasH || 160,
+                fontSize: lm.fontSize || 38,
+                lineHeight: lm.lineHeight || 44
+            });
+            aspect = texData.aspect;
+            const localW = Math.min(3.82, lm.size * aspect);
+            const localH = lm.size;
+            const g = new THREE.PlaneGeometry(localW, localH);
+            const m = new THREE.MeshBasicMaterial({
+                map: texData.texture,
+                transparent: true,
+                opacity: 0.94,
+                depthWrite: false,
+                side: THREE.DoubleSide
+            });
+            mesh = new THREE.Mesh(g, m);
+            mesh.position.set(lm.x, lm.y, lm.z);
+            mesh.rotation.order = "XYZ";
+            mesh.rotation.set(-Math.PI * 0.5, 0, lm.rotZ || 0);
+            mesh.raycast = () => {};
+            surfaceGroup.add(mesh);
+        }
+
         const localW = lm.size * aspect;
         const localH = lm.size;
-        const g = new THREE.PlaneGeometry(localW, localH);
-        const m = new THREE.MeshBasicMaterial({
-            map: texture,
-            transparent: true,
-            opacity: 0.9,
-            depthWrite: false,
-            side: THREE.DoubleSide
-        });
-        const mesh = new THREE.Mesh(g, m);
-        mesh.position.set(lm.x, lm.y, lm.z);
-        mesh.rotation.order = "XYZ";
-        mesh.rotation.set(-Math.PI * 0.5, 0, lm.rotZ || 0);
-        mesh.raycast = () => {};
-        surfaceGroup.add(mesh);
 
-        // Dimensiones reales proyectadas en los ejes X y Z del mundo considerando la rotación rotZ de la etiqueta
+        // Dimensiones reales proyectadas en los ejes X y Z del mundo considerando la rotación rotZ de la referencia
         const isRotated90 = Math.abs(Math.sin(lm.rotZ || 0)) > 0.7;
         const descriptor = {
             ...lm,
@@ -7572,7 +7638,9 @@ function createValparaisoModel(scene) {
             worldWidth: isRotated90 ? localH : localW,
             worldDepth: isRotated90 ? localW : localH
         };
-        landmarkMeshes.push({ mesh, config: lm, descriptor });
+        if (mesh) {
+            landmarkMeshes.push({ mesh, config: lm, descriptor });
+        }
         if (lm.id) {
             landmarksById.set(lm.id, descriptor);
         }
@@ -7734,11 +7802,16 @@ const PANEL_ICONS = {
     mayorDificultad: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
     menorDificultad: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`,
     mediaDificultad: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>`,
-    veredas: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19L8 5"/><path d="M16 5l4 14"/><line x1="12" y1="6" x2="12" y2="8"/><line x1="12" y1="11" x2="12" y2="13"/><line x1="12" y1="16" x2="12" y2="18"/></svg>`,
-    cruces: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>`,
-    ruido: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>`,
-    iluminacion: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`,
-    descanso: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/><path d="M5 12v6"/><path d="M19 12v6"/><path d="M6 8h12a1 1 0 0 1 1 1v3H5V9a1 1 0 0 1 1-1z"/></svg>`
+    // 1. Calles en reparación o mal estado (carretera en perspectiva con líneas exteriores, guiones centrales y grieta quebrada inferior)
+    veredas: `<svg viewBox="0 0 24 24" fill="none"><path d="M5.7 2.8L1.8 21.2M18.3 2.8L22.2 21.2" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/><path fill="currentColor" fill-rule="evenodd" clip-rule="evenodd" d="M7.6 2.3H11.35V4.25C11.35 4.55 11.55 4.75 11.85 4.75H12.15C12.45 4.75 12.65 4.55 12.65 4.25V2.3H16.4L20.1 20.6C20.2 21.05 19.85 21.45 19.35 21.45H12.55L15.05 16.25L12.15 13.55L13.4 11.35L15.1 12.35L16.35 9.65L14.75 10.85L13.3 10.05L10.35 13.15L8.65 11.5L9.15 10.8L5.65 12.05L7.6 2.3ZM11.4 5.95C11.4 5.65 11.6 5.45 11.9 5.45H12.1C12.4 5.45 12.6 5.65 12.6 5.95L12.75 8.65C12.75 8.95 12.55 9.15 12.25 9.15H11.75C11.45 9.15 11.25 8.95 11.25 8.65L11.4 5.95Z"/><path fill="currentColor" d="M5.45 12.85L8.25 12.6L12.25 16.55L8.75 21.45H4.65C4.15 21.45 3.8 21.05 3.9 20.6L5.45 12.85Z"/></svg>`,
+    // 2. Cruce peatonal confuso (poste vertical sólido con dos flechas direccionales horizontales opuestas)
+    cruces: `<svg viewBox="0 0 24 24" fill="currentColor"><rect x="10.45" y="2.0" width="3.1" height="20.0" rx="0.35"/><polygon points="6.2,4.6 18.1,4.6 22.2,7.2 18.1,9.8 6.2,9.8"/><polygon points="17.8,12.2 5.9,12.2 1.8,14.8 5.9,17.4 17.8,17.4"/></svg>`,
+    // 3. Contaminación auditiva (altavoz delineado con 3 rayos rectos centrales y 2 rayos quebrados exteriores)
+    ruido: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 8.8H4.6A2.6 2.6 0 0 0 2.0 11.4V12.6A2.6 2.6 0 0 0 4.6 15.2H6.6Z"/><polygon points="6.6,8.8 13.2,4.8 13.2,19.2 6.6,15.2"/><polyline points="15.8,6.7 19.8,5.4 18.6,2.8 22.2,1.6"/><line x1="15.8" y1="9.4" x2="22.2" y2="8.2"/><line x1="15.8" y1="12.0" x2="22.2" y2="12.0"/><line x1="15.8" y1="14.6" x2="22.2" y2="15.8"/><polyline points="15.8,17.3 19.8,18.6 18.6,21.2 22.2,22.4"/></svg>`,
+    // 4. Falta de iluminación (bombilla delineada con cruz X interior, casquillo con rosca y contacto inferior)
+    iluminacion: `<svg viewBox="0 0 24 24" fill="none"><path d="M9.0 16.3C8.8 14.7 7.5 13.6 6.5 12.0A6.5 6.5 0 1 1 17.5 12.0C16.5 13.6 15.2 14.7 15.0 16.3Z" stroke="currentColor" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/><line x1="9.6" y1="7.3" x2="14.4" y2="12.1" stroke="currentColor" stroke-width="2.0" stroke-linecap="round"/><line x1="14.4" y1="7.3" x2="9.6" y2="12.1" stroke="currentColor" stroke-width="2.0" stroke-linecap="round"/><rect x="9.0" y="16.3" width="6.0" height="4.2" rx="1.15" stroke="currentColor" stroke-width="2.0" stroke-linejoin="round"/><line x1="11.3" y1="18.5" x2="14.5" y2="18.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><circle cx="10.0" cy="18.5" r="0.65" fill="currentColor"/><path d="M10.5 20.6Q12.0 22.3 13.5 20.6Z" fill="currentColor"/></svg>`,
+    // 5. Falta de espacios de descanso (pictograma de persona encorvada hacia la derecha con brazo colgando y piernas fatigadas)
+    descanso: `<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="17.0" cy="6.8" r="2.35"/><rect x="11.85" y="7.45" width="2.0" height="6.85" rx="1.0"/><path d="M14.45 9.6C15.05 8.75 15.1 7.35 14.2 6.6C13.3 5.9 11.9 5.95 10.55 6.65C8.55 7.75 7.05 10.05 6.5 12.3C6.3 13.1 6.5 13.85 7.05 14.45L8.75 16.45L9.45 20.6A1.25 1.25 0 0 0 11.9 20.2L11.2 15.3L9.85 13.6C10.25 12.65 10.75 11.8 11.25 11.15V8.45A1.6 1.6 0 0 1 14.45 8.45V9.6Z"/><path d="M6.65 14.75L8.35 16.75L8.4 17.25L7.05 20.75A1.25 1.25 0 0 1 4.7 19.85L6.65 14.75Z"/></svg>`
 };
 
 class StreetInfoPanelController {
@@ -7951,7 +8024,7 @@ class StreetInfoPanelController {
                         cy="${cy}"
                         r="${r}"
                         fill="none"
-                        stroke="#e84331"
+                        stroke="#BA09BD"
                         stroke-width="16"
                         stroke-dasharray="${mayorLen.toFixed(2)} ${circumference.toFixed(2)}"
                         stroke-dashoffset="0"
@@ -7964,7 +8037,7 @@ class StreetInfoPanelController {
                         cy="${cy}"
                         r="${r}"
                         fill="none"
-                        stroke="#2ee56d"
+                        stroke="#40C8ED"
                         stroke-width="16"
                         stroke-dasharray="${menorLen.toFixed(2)} ${circumference.toFixed(2)}"
                         stroke-dashoffset="${(-mayorLen).toFixed(2)}"
@@ -8041,7 +8114,7 @@ class StreetInfoPanelController {
 
         // Sección 4: «Observaciones generales» con los nuevos nombres, sin porcentajes, sin "Sí:" y sin "No"
         const urbanItems = [
-            { icon: PANEL_ICONS.veredas, label: "Baches o mal estado", data: u.estadoCallesVeredas },
+            { icon: PANEL_ICONS.veredas, label: "Calles en reparación o mal estado", data: u.estadoCallesVeredas },
             { icon: PANEL_ICONS.cruces, label: "Cruce peatonal confuso", data: u.crucesOrientacion },
             { icon: PANEL_ICONS.ruido, label: "Contaminación auditiva", data: u.ruido },
             { icon: PANEL_ICONS.iluminacion, label: "Falta de iluminación", data: u.iluminacion },
@@ -8246,6 +8319,28 @@ class BandHoverPreviewController {
                 </div>
                 <div class="hover-preview-diff-bar" id="hover-preview-diff-bar"></div>
             </div>
+            <div class="hover-preview-observations" id="hover-preview-observations" aria-label="Observaciones generales de la calle">
+                <div class="hover-obs-item" data-obs-key="veredas" title="Calles en reparación o mal estado">
+                    <span class="hover-obs-icon" aria-hidden="true">${PANEL_ICONS.veredas}</span>
+                    <span class="hover-obs-count" id="hover-obs-veredas">0</span>
+                </div>
+                <div class="hover-obs-item" data-obs-key="cruces" title="Cruce peatonal confuso">
+                    <span class="hover-obs-icon" aria-hidden="true">${PANEL_ICONS.cruces}</span>
+                    <span class="hover-obs-count" id="hover-obs-cruces">0</span>
+                </div>
+                <div class="hover-obs-item" data-obs-key="ruido" title="Contaminación auditiva">
+                    <span class="hover-obs-icon" aria-hidden="true">${PANEL_ICONS.ruido}</span>
+                    <span class="hover-obs-count" id="hover-obs-ruido">0</span>
+                </div>
+                <div class="hover-obs-item" data-obs-key="iluminacion" title="Falta de iluminación">
+                    <span class="hover-obs-icon" aria-hidden="true">${PANEL_ICONS.iluminacion}</span>
+                    <span class="hover-obs-count" id="hover-obs-iluminacion">0</span>
+                </div>
+                <div class="hover-obs-item" data-obs-key="descanso" title="Falta de espacios de descanso">
+                    <span class="hover-obs-icon" aria-hidden="true">${PANEL_ICONS.descanso}</span>
+                    <span class="hover-obs-count" id="hover-obs-descanso">0</span>
+                </div>
+            </div>
         `;
 
         this.domRefs = {
@@ -8256,7 +8351,22 @@ class BandHoverPreviewController {
             diffSectionEl: this.el.querySelector("#hover-preview-difficulty"),
             hardLabelEl: this.el.querySelector("#hover-diff-hard-label"),
             easyLabelEl: this.el.querySelector("#hover-diff-easy-label"),
-            diffBarEl: this.el.querySelector("#hover-preview-diff-bar")
+            diffBarEl: this.el.querySelector("#hover-preview-diff-bar"),
+            obsSectionEl: this.el.querySelector("#hover-preview-observations"),
+            obsItems: {
+                veredas: this.el.querySelector('[data-obs-key="veredas"]'),
+                cruces: this.el.querySelector('[data-obs-key="cruces"]'),
+                ruido: this.el.querySelector('[data-obs-key="ruido"]'),
+                iluminacion: this.el.querySelector('[data-obs-key="iluminacion"]'),
+                descanso: this.el.querySelector('[data-obs-key="descanso"]')
+            },
+            obsCounts: {
+                veredas: this.el.querySelector("#hover-obs-veredas"),
+                cruces: this.el.querySelector("#hover-obs-cruces"),
+                ruido: this.el.querySelector("#hover-obs-ruido"),
+                iluminacion: this.el.querySelector("#hover-obs-iluminacion"),
+                descanso: this.el.querySelector("#hover-obs-descanso")
+            }
         };
     }
 
@@ -8338,6 +8448,25 @@ class BandHoverPreviewController {
 
         const details = band.dataEngine.getStreetDetails(band.id);
         const d = (details && details.difficultyStats) || {};
+        const u = (details && details.urbanAspects) || {};
+
+        const obsCounts = {
+            veredas: (u.estadoCallesVeredas && typeof u.estadoCallesVeredas.si === "number")
+                ? Math.max(0, u.estadoCallesVeredas.si)
+                : 0,
+            cruces: (u.crucesOrientacion && typeof u.crucesOrientacion.si === "number")
+                ? Math.max(0, u.crucesOrientacion.si)
+                : 0,
+            ruido: (u.ruido && typeof u.ruido.si === "number")
+                ? Math.max(0, u.ruido.si)
+                : 0,
+            iluminacion: (u.iluminacion && typeof u.iluminacion.si === "number")
+                ? Math.max(0, u.iluminacion.si)
+                : 0,
+            descanso: (u.espaciosDescanso && typeof u.espaciosDescanso.si === "number")
+                ? Math.max(0, u.espaciosDescanso.si)
+                : 0
+        };
 
         const green = Math.max(0, Number(record.green) || 0);
         const yellow = Math.max(0, Number(record.yellow) || 0);
@@ -8375,7 +8504,8 @@ class BandHoverPreviewController {
             menorCount,
             totalDiff,
             pctHard,
-            pctEasy
+            pctEasy,
+            obsCounts
         };
 
         this.domRefs.streetEl.style.color = titleHex;
@@ -8474,6 +8604,27 @@ class BandHoverPreviewController {
             const targetW = parseFloat(diffSegs[i].dataset.targetWidth || "0");
             diffSegs[i].style.width = `${(targetW * barEase).toFixed(2)}%`;
         }
+
+        // D. Cinco indicadores de observaciones generales (exclusivamente ícono vectorial + número real de menciones)
+        if (d.obsCounts && this.domRefs.obsCounts && this.domRefs.obsItems) {
+            const obsRevealP = THREE.MathUtils.clamp((p - 0.14) / 0.78, 0, 1);
+            const obsKeys = ["veredas", "cruces", "ruido", "iluminacion", "descanso"];
+            for (let i = 0; i < obsKeys.length; i++) {
+                const k = obsKeys[i];
+                const val = d.obsCounts[k] || 0;
+                const countEl = this.domRefs.obsCounts[k];
+                const itemEl = this.domRefs.obsItems[k];
+                if (countEl) {
+                    const strVal = String(val);
+                    const chars = Math.max(1, Math.ceil(strVal.length * obsRevealP));
+                    countEl.textContent = obsRevealP > 0.02 ? strVal.slice(0, chars) : "";
+                }
+                if (itemEl) {
+                    itemEl.classList.toggle("has-mentions", val > 0);
+                    itemEl.classList.toggle("is-zero", val === 0);
+                }
+            }
+        }
     }
 
     /**
@@ -8543,8 +8694,8 @@ class BandHoverPreviewController {
             }
         }
 
-        const cardW = 286;
-        const cardH = 124;
+        const cardW = 304;
+        const cardH = 166;
         const gap = 24;
         const minSideShift = 72;
 
@@ -8615,7 +8766,7 @@ class BandHoverPreviewController {
                 archMaxY + 10
             );
 
-            // Área de solapamiento con el HUD superior izquierdo (identidad geográfica y filtros)
+            // Área de solapamiento con el HUD superior izquierdo (identidad geográfica, botón guía y filtros)
             const hudOverlap = rectOverlapArea(
                 cx,
                 cy,
@@ -8624,7 +8775,7 @@ class BandHoverPreviewController {
                 0,
                 0,
                 326,
-                278
+                386
             );
 
             const centerCardX = cx + cardW * 0.5;
@@ -9084,7 +9235,7 @@ class BandInteractionManager {
 }
 
 // ==========================================================
-// 12. CONTROLADOR DE FILTROS CROMÁTICOS (Multimodelo)
+// 12. CONTROLADOR DE FILTROS CROMÁTICOS Y ORIENTACIÓN (Multimodelo)
 // ==========================================================
 
 class ChromaticFilterController {
@@ -9098,10 +9249,20 @@ class ChromaticFilterController {
             red: true
         };
 
+        this.activeOrientations = {
+            horizontal: true,
+            vertical: true
+        };
+
         this.checkboxes = {
             green: document.getElementById("filter-green"),
             yellow: document.getElementById("filter-yellow"),
             red: document.getElementById("filter-red")
+        };
+
+        this.orientationCheckboxes = {
+            horizontal: document.getElementById("filter-orientation-horizontal"),
+            vertical: document.getElementById("filter-orientation-vertical")
         };
 
         this.bindEvents();
@@ -9117,6 +9278,16 @@ class ChromaticFilterController {
                 this.applyFiltersToAllModels();
             });
         });
+
+        Object.keys(this.orientationCheckboxes).forEach((orientKey) => {
+            const input = this.orientationCheckboxes[orientKey];
+            if (!input) return;
+
+            input.addEventListener("change", () => {
+                this.activeOrientations[orientKey] = input.checked;
+                this.applyFiltersToAllModels();
+            });
+        });
     }
 
     applyFiltersToAllModels() {
@@ -9125,7 +9296,16 @@ class ChromaticFilterController {
                 const record = band.getDataRecord();
                 if (!record) return;
 
-                const isEnabled = record.dominantKeys.some((k) => this.activeCategories[k]);
+                const isColorEnabled = record.dominantKeys.some((k) => this.activeCategories[k]);
+                const bandOrientation = (band.config && band.config.orientation) || record.type;
+                const isOrientationEnabled =
+                    bandOrientation === "horizontal"
+                        ? Boolean(this.activeOrientations.horizontal)
+                        : (bandOrientation === "vertical"
+                            ? Boolean(this.activeOrientations.vertical)
+                            : true);
+
+                const isEnabled = isColorEnabled && isOrientationEnabled;
                 band.setFilterEnabled(isEnabled);
             });
         });
@@ -9133,6 +9313,290 @@ class ChromaticFilterController {
         if (this.interactionManager) {
             this.interactionManager.onFilterCategoryChanged();
         }
+    }
+}
+
+// ==========================================================
+// 12.5. CONTROLADOR DE LA VENTANA EXPLICATIVA «¿CÓMO FUNCIONA?» (Secciones 1 y 2)
+// ==========================================================
+
+class HowItWorksWindowController {
+    constructor() {
+        this.btnEl = document.getElementById("how-it-works-btn");
+        this.windowEl = document.getElementById("how-it-works-window");
+        this.closeBtnEl = document.getElementById("how-it-works-close-btn");
+        this.obsListEl = document.getElementById("how-it-works-obs-list");
+        this.isOpen = false;
+        this.outsidePointerDownPos = null;
+
+        this.populateObservationIcons();
+        this.bindEvents();
+    }
+
+    populateObservationIcons() {
+        if (!this.obsListEl) return;
+
+        // Reutiliza directamente los 5 íconos vectoriales de PANEL_ICONS en el orden exacto solicitado (Sección 2.3)
+        const categories = [
+            { icon: PANEL_ICONS.veredas, label: "Calles en reparación o mal estado." },
+            { icon: PANEL_ICONS.cruces, label: "Cruce peatonal confuso." },
+            { icon: PANEL_ICONS.ruido, label: "Contaminación auditiva." },
+            { icon: PANEL_ICONS.iluminacion, label: "Falta de iluminación." },
+            { icon: PANEL_ICONS.descanso, label: "Falta de espacios de descanso." }
+        ];
+
+        this.obsListEl.innerHTML = categories
+            .map(
+                (item) => `
+                    <li class="how-obs-list-item">
+                        <span class="how-obs-list-icon" aria-hidden="true">${item.icon}</span>
+                        <span class="how-obs-list-label">${item.label}</span>
+                    </li>
+                `
+            )
+            .join("");
+    }
+
+    bindEvents() {
+        if (this.btnEl) {
+            this.btnEl.addEventListener("click", (e) => {
+                e.stopPropagation();
+                this.toggle();
+            });
+        }
+
+        if (this.closeBtnEl) {
+            this.closeBtnEl.addEventListener("click", (e) => {
+                e.stopPropagation();
+                this.close();
+            });
+        }
+
+        window.addEventListener("keydown", (e) => {
+            if (e.key === "Escape" && this.isOpen) {
+                this.close();
+            }
+        });
+
+        // Permitir cerrar la ventana al hacer clic fuera de ella sin interferir con el arrastre de cámara
+        window.addEventListener("pointerdown", (e) => {
+            if (!this.isOpen) return;
+            if (this.windowEl && this.windowEl.contains(e.target)) return;
+            if (this.btnEl && this.btnEl.contains(e.target)) return;
+            this.outsidePointerDownPos = { x: e.clientX, y: e.clientY };
+        });
+
+        window.addEventListener("pointerup", (e) => {
+            if (!this.isOpen || !this.outsidePointerDownPos) return;
+            const dist = Math.hypot(
+                e.clientX - this.outsidePointerDownPos.x,
+                e.clientY - this.outsidePointerDownPos.y
+            );
+            this.outsidePointerDownPos = null;
+            if (dist < 7) {
+                this.close();
+            }
+        });
+    }
+
+    toggle() {
+        if (this.isOpen) {
+            this.close();
+        } else {
+            this.open();
+        }
+    }
+
+    open() {
+        if (this.isOpen || !this.windowEl) return;
+        this.isOpen = true;
+        this.windowEl.classList.add("is-open");
+        this.windowEl.setAttribute("aria-hidden", "false");
+        if (this.btnEl) {
+            this.btnEl.classList.add("is-active");
+            this.btnEl.setAttribute("aria-expanded", "true");
+        }
+    }
+
+    close() {
+        if (!this.isOpen || !this.windowEl) return;
+        this.isOpen = false;
+        this.windowEl.classList.remove("is-open");
+        this.windowEl.setAttribute("aria-hidden", "true");
+        if (this.btnEl) {
+            this.btnEl.classList.remove("is-active");
+            this.btnEl.setAttribute("aria-expanded", "false");
+        }
+    }
+}
+
+// ==========================================================
+// 12.6. CONTROLADOR DEL INDICADOR DE ESTADO EN LA ESQUINA INFERIOR IZQUIERDA (Secciones 3 y 4)
+// ==========================================================
+
+/**
+ * Diccionario extensible de mensajes por estado real de la aplicación (Sección 4).
+ * En la pantalla de visualización normal («NORMAL_VIEW») muestra el mensaje activo;
+ * en los demás estados permanece en null para ejecutar la animación de salida hacia el borde inferior izquierdo,
+ * dejando la estructura preparada para futuros mensajes sin reconstruir el componente.
+ */
+const SCREEN_STATUS_MESSAGES = {
+    INTRO: null,
+    NORMAL_VIEW: {
+        primary: "SELECCIONA UNA BANDA",
+        secondary: "PARA REVELAR SUS DATOS"
+    },
+    BAND_SELECTED: null,
+    MODEL_TRANSITION: null
+};
+
+class ScreenStatusIndicatorController {
+    constructor(messagesConfig = SCREEN_STATUS_MESSAGES) {
+        this.el = document.getElementById("screen-status-indicator");
+        this.primaryEl = document.getElementById("screen-status-primary");
+        this.secondaryEl = document.getElementById("screen-status-secondary");
+        this.messages = messagesConfig;
+
+        this.currentAppState = "INTRO";
+        this.pendingAppState = "INTRO";
+
+        // Fase interna de animación: "HIDDEN" | "TYPING" | "VISIBLE" | "EXITING"
+        this.animPhase = "HIDDEN";
+        this.phaseElapsed = 0.0;
+        this.typingDuration = 0.44;
+        this.exitDuration = 0.52;
+
+        this.activeMessage = null;
+
+        if (this.el) {
+            this.el.classList.add("is-hidden");
+            this.el.setAttribute("aria-hidden", "true");
+        }
+    }
+
+    setAppState(nextStateKey) {
+        if (nextStateKey === this.pendingAppState) return;
+        this.pendingAppState = nextStateKey;
+
+        const nextMsg = this.messages[nextStateKey] || null;
+
+        if (this.animPhase === "VISIBLE" || this.animPhase === "TYPING") {
+            // Al cambiar de estado/pantalla, salir desplazándose hacia el borde superior derecho (Sección 1)
+            this.startExitAnimation();
+        } else if (this.animPhase === "HIDDEN") {
+            this.currentAppState = nextStateKey;
+            if (nextMsg) {
+                this.startTypingAnimation(nextMsg);
+            }
+        }
+    }
+
+    startTypingAnimation(msgObj) {
+        if (!this.el || !this.primaryEl || !this.secondaryEl || !msgObj) return;
+        this.activeMessage = msgObj;
+        this.animPhase = "TYPING";
+        this.phaseElapsed = 0.0;
+
+        this.el.classList.remove("is-hidden", "is-exiting-top-right", "is-exiting-bottom-left");
+        this.el.setAttribute("aria-hidden", "false");
+        this.renderTypingProgress(0.0);
+    }
+
+    startExitAnimation() {
+        if (!this.el || !this.primaryEl || !this.secondaryEl) return;
+
+        // Completar texto sin cursor antes de iniciar el desplazamiento espacial hacia el borde superior derecho
+        if (this.activeMessage) {
+            this.primaryEl.textContent = this.activeMessage.primary || "";
+            this.secondaryEl.textContent = this.activeMessage.secondary || "";
+        }
+
+        this.animPhase = "EXITING";
+        this.phaseElapsed = 0.0;
+        this.el.classList.add("is-exiting-top-right");
+        this.el.setAttribute("aria-hidden", "true");
+    }
+
+    renderTypingProgress(progress01) {
+        if (!this.activeMessage || !this.primaryEl || !this.secondaryEl) return;
+
+        const primaryFull = this.activeMessage.primary || "";
+        const secondaryFull = this.activeMessage.secondary || "";
+
+        // Escritura progresiva rápida con ligero desfase temporal entre el texto principal y el secundario
+        const pPrimary = THREE.MathUtils.clamp(progress01 / 0.64, 0, 1);
+        const pSecondary = THREE.MathUtils.clamp((progress01 - 0.24) / 0.76, 0, 1);
+
+        const primaryChars = Math.ceil(primaryFull.length * pPrimary);
+        const secondaryChars = Math.ceil(secondaryFull.length * pSecondary);
+
+        const primarySlice = primaryFull.slice(0, primaryChars);
+        const secondarySlice = secondaryFull.slice(0, secondaryChars);
+
+        if (pPrimary < 1.0) {
+            this.primaryEl.innerHTML = `${primarySlice}<span class="status-typing-cursor" aria-hidden="true"></span>`;
+            this.secondaryEl.textContent = "";
+        } else {
+            this.primaryEl.textContent = primaryFull;
+            if (pSecondary < 1.0) {
+                this.secondaryEl.innerHTML = `${secondarySlice}<span class="status-typing-cursor" aria-hidden="true"></span>`;
+            } else {
+                this.secondaryEl.textContent = secondaryFull;
+            }
+        }
+    }
+
+    update(dt) {
+        if (!this.el) return;
+
+        if (this.animPhase === "TYPING") {
+            this.phaseElapsed += dt;
+            const p = Math.min(1.0, this.phaseElapsed / Math.max(0.1, this.typingDuration));
+            this.renderTypingProgress(p);
+            if (p >= 1.0) {
+                this.animPhase = "VISIBLE";
+            }
+            return;
+        }
+
+        if (this.animPhase === "EXITING") {
+            this.phaseElapsed += dt;
+            if (this.phaseElapsed >= this.exitDuration) {
+                this.el.classList.remove("is-exiting-top-right", "is-exiting-bottom-left");
+                this.el.classList.add("is-hidden");
+                if (this.primaryEl) this.primaryEl.textContent = "";
+                if (this.secondaryEl) this.secondaryEl.textContent = "";
+                this.activeMessage = null;
+                this.animPhase = "HIDDEN";
+
+                // Una vez completada la salida espacial, verificar si el nuevo estado actual tiene mensaje asignado
+                this.currentAppState = this.pendingAppState;
+                const nextMsg = this.messages[this.currentAppState] || null;
+                if (nextMsg) {
+                    this.startTypingAnimation(nextMsg);
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Sección 2: Desplaza ligeramente el encuadre visual del modelo 3D hacia la derecha en espacio de pantalla
+ * mediante camera.setViewOffset para aumentar la separación respecto del menú de filtros sin alterar
+ * las coordenadas espaciales originales (0,0,0), la escala, la geometría, el raycasting ni la rotación orbital.
+ */
+function applyCameraScreenCompositionOffset(camera) {
+    if (!camera) return;
+    const vw = Math.max(1, window.innerWidth);
+    const vh = Math.max(1, window.innerHeight);
+    camera.aspect = vw / vh;
+
+    if (vw > 820) {
+        const shiftRightPx = Math.round(THREE.MathUtils.clamp(vw * 0.062, 56, 114));
+        camera.setViewOffset(vw, vh, -shiftRightPx, 0, vw, vh);
+    } else {
+        camera.clearViewOffset();
+        camera.updateProjectionMatrix();
     }
 }
 
@@ -9274,9 +9738,38 @@ class OrbitalCameraController {
         this.updateCameraTransform();
     }
 
+    /**
+     * Sección 3.1: Verifica dinámicamente si el punto (clientX, clientY) se encuentra dentro del área
+     * interactiva de rotación de cámara:
+     * - Comienza en el borde derecho de la pantalla (window.innerWidth).
+     * - Se extiende verticalmente por toda la altura de la pantalla (0 .. window.innerHeight).
+     * - Su límite izquierdo queda exactamente a 5 píxeles del borde derecho real del menú de filtros (.chromatic-filters).
+     */
+    isPointInCameraRotationZone(clientX, clientY) {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        if (clientY < 0 || clientY > vh || clientX > vw) return false;
+
+        const filterMenuEl = document.querySelector(".chromatic-filters");
+        if (!filterMenuEl) {
+            return clientX >= 0;
+        }
+
+        const filterRect = filterMenuEl.getBoundingClientRect();
+        const leftBoundary = filterRect.right + 5;
+
+        // Si en pantallas muy estrechas el menú ocupa casi todo el ancho superior, permitir también debajo del menú
+        if (leftBoundary >= vw - 40) {
+            return clientX >= leftBoundary || clientY >= filterRect.bottom + 5;
+        }
+
+        return clientX >= leftBoundary && clientX <= vw;
+    }
+
     bindEvents() {
         this.domElement.addEventListener("pointerdown", (e) => {
             if (e.button !== 0 || this.transitionState !== "NONE") return;
+            if (!this.isPointInCameraRotationZone(e.clientX, e.clientY)) return;
             this.isPointerDown = true;
             this.isDragging = false;
             this.pointerDownPos.x = e.clientX;
@@ -9831,6 +10324,7 @@ function initInteractiveScene() {
         SCENE_CONFIG.camera.near,
         SCENE_CONFIG.camera.far
     );
+    applyCameraScreenCompositionOffset(camera);
 
     const renderer = new THREE.WebGLRenderer({
         antialias: true,
@@ -9923,6 +10417,8 @@ function initInteractiveScene() {
         [buenosAiresModel, valparaisoModel],
         interactionManager
     );
+    const howItWorksController = new HowItWorksWindowController();
+    const screenStatusController = new ScreenStatusIndicatorController();
     enforceUniformFilterMenuDimensions();
 
     // Preparar la entrada inicial desde la pantalla introductoria:
@@ -9950,6 +10446,8 @@ function initInteractiveScene() {
     SCENE_REGISTRY.filterController = filterController;
     SCENE_REGISTRY.cameraController = cameraController;
     SCENE_REGISTRY.introController = introController;
+    SCENE_REGISTRY.howItWorksController = howItWorksController;
+    SCENE_REGISTRY.screenStatusController = screenStatusController;
 
     // 4. Lógica del botón flotante superior para alternar entre Buenos Aires y Valparaíso
     if (switchBtn) {
@@ -10008,8 +10506,7 @@ function initInteractiveScene() {
     }
 
     window.addEventListener("resize", () => {
-        camera.aspect = window.innerWidth / window.innerHeight;
-        camera.updateProjectionMatrix();
+        applyCameraScreenCompositionOffset(camera);
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         backgroundSystem.onResize();
@@ -10066,6 +10563,20 @@ function initInteractiveScene() {
                     switchBtn.disabled = false;
                 }
                 activeModel.triggerSurfaceReflection();
+            }
+
+            // Sección 3 y 4: Sincronizar el indicador de estado inferior izquierdo con el estado real de la pantalla
+            if (screenStatusController) {
+                let desiredAppState = "NORMAL_VIEW";
+                if (isInitialCascadeSequenceLocked || (introController && !introController.hasEntered)) {
+                    desiredAppState = "INTRO";
+                } else if (cameraController.transitionState !== "NONE") {
+                    desiredAppState = "MODEL_TRANSITION";
+                } else if (interactionManager.selectedBand !== null || infoPanel.isOpen) {
+                    desiredAppState = "BAND_SELECTED";
+                }
+                screenStatusController.setAppState(desiredAppState);
+                screenStatusController.update(dt);
             }
 
             if (anyFilterTransition) {

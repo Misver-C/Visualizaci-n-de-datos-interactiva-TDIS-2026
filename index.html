@@ -53,14 +53,31 @@
             </button>
         </div>
 
-        <!-- Esquina superior izquierda: Identidad geográfica + Menú de filtros cromáticos -->
-        <aside class="top-left-hud" aria-label="Identificación geográfica y filtros cromáticos">
+        <!-- Esquina superior izquierda: Identidad geográfica + Botón ¿Cómo funciona? + Menú de filtros -->
+        <aside class="top-left-hud" id="top-left-hud" aria-label="Identificación geográfica, guía y filtros">
             <header class="geo-identity">
                 <span class="geo-city" id="geo-city-label">Valparaíso</span>
                 <h1 class="geo-neighborhood" id="geo-neighborhood-label">Barrio Puerto</h1>
             </header>
 
-            <section class="chromatic-filters" aria-label="Filtros por categoría cromática">
+            <!-- 1. Botón «¿Cómo funciona?» ubicado entre el nombre del barrio y el menú de filtros -->
+            <div class="how-it-works-trigger-wrap">
+                <button
+                    type="button"
+                    class="how-it-works-btn"
+                    id="how-it-works-btn"
+                    aria-expanded="false"
+                    aria-controls="how-it-works-window"
+                >
+                    <span class="how-it-works-btn-icon" aria-hidden="true">?</span>
+                    <span class="how-it-works-btn-text">¿Cómo funciona?</span>
+                    <svg class="how-it-works-btn-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                </button>
+            </div>
+
+            <section class="chromatic-filters" aria-label="Filtros de visualización">
                 <span class="filters-heading">Dificultad del tránsito</span>
                 <div class="filters-list" role="group" aria-label="Activar o desactivar categorías por color">
                     <label class="filter-toggle" data-category="green">
@@ -84,7 +101,86 @@
                         <span class="filter-switch" aria-hidden="true"></span>
                     </label>
                 </div>
+
+                <!-- 3. Nueva categoría de filtros: Orientación del tránsito -->
+                <div class="filters-divider" role="separator" aria-hidden="true"></div>
+                <span class="filters-heading">Orientación del tránsito</span>
+                <div class="filters-list" role="group" aria-label="Activar o desactivar orientación de las calles">
+                    <label class="filter-toggle" data-orientation="horizontal">
+                        <input type="checkbox" id="filter-orientation-horizontal" value="horizontal" checked>
+                        <span class="filter-orientation-icon icon-horizontal" aria-hidden="true"></span>
+                        <span class="filter-name">Calles horizontales</span>
+                        <span class="filter-switch" aria-hidden="true"></span>
+                    </label>
+
+                    <label class="filter-toggle" data-orientation="vertical">
+                        <input type="checkbox" id="filter-orientation-vertical" value="vertical" checked>
+                        <span class="filter-orientation-icon icon-vertical" aria-hidden="true"></span>
+                        <span class="filter-name">Calles verticales</span>
+                        <span class="filter-switch" aria-hidden="true"></span>
+                    </label>
+                </div>
             </section>
+        </aside>
+
+        <!-- 2. Ventana explicativa desplegable mediante animación de cortina hacia abajo -->
+        <aside
+            class="how-it-works-window"
+            id="how-it-works-window"
+            role="dialog"
+            aria-modal="false"
+            aria-hidden="true"
+            aria-labelledby="how-it-works-title"
+        >
+            <div class="how-it-works-header">
+                <h2 class="how-it-works-title" id="how-it-works-title">¿Cómo funciona esta visualización?</h2>
+                <button
+                    type="button"
+                    class="how-it-works-close-btn"
+                    id="how-it-works-close-btn"
+                    aria-label="Cerrar ventana explicativa"
+                    title="Cerrar"
+                >
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="how-it-works-body">
+                <p class="how-it-works-paragraph">
+                    La visualización consta de bandas tridimensionales que se estiran para mostrar la cantidad de votos que recibieron según la dificultad para transitarse.
+                </p>
+
+                <!-- 2.1. Leyenda de colores de las bandas (colores reales de la paleta de percepción del proyecto) -->
+                <div class="how-it-works-color-legend" role="list" aria-label="Leyenda de colores de las bandas">
+                    <div class="how-color-item" role="listitem">
+                        <span class="how-color-circle circle-green" aria-hidden="true"></span>
+                        <span class="how-color-label">Fácil</span>
+                    </div>
+                    <div class="how-color-item" role="listitem">
+                        <span class="how-color-circle circle-yellow" aria-hidden="true"></span>
+                        <span class="how-color-label">Medio</span>
+                    </div>
+                    <div class="how-color-item" role="listitem">
+                        <span class="how-color-circle circle-red" aria-hidden="true"></span>
+                        <span class="how-color-label">Difícil</span>
+                    </div>
+                </div>
+
+                <!-- 2.2. Explicación de la percepción de las calles -->
+                <p class="how-it-works-paragraph">
+                    El color de cada calle representa cómo es percibida según las encuestas a adultos mayores.
+                </p>
+
+                <!-- 2.3. Lista vertical con los 5 íconos vectoriales de observaciones generales (inyectados desde PANEL_ICONS) -->
+                <ul class="how-it-works-obs-list" id="how-it-works-obs-list" aria-label="Categorías de observaciones generales"></ul>
+
+                <p class="how-it-works-paragraph how-it-works-footnote">
+                    Cada ícono representa una situación distinta identificada en cada calle. El número que contiene cada uno significa la cantidad de veces que fue mencionado en las encuestas.
+                </p>
+            </div>
         </aside>
 
         <!-- Lateral derecho: Panel de información dinámico contextual -->
@@ -167,6 +263,46 @@
 
         <!-- Panel informativo contextual de vista previa al hacer hover sobre una banda -->
         <aside class="band-hover-preview" id="band-hover-preview" aria-hidden="true" aria-label="Vista previa rápida de la calle"></aside>
+
+        <!-- 1. Indicador dinámico de estado de pantalla en la esquina superior derecha -->
+        <aside
+            class="screen-status-indicator"
+            id="screen-status-indicator"
+            aria-live="polite"
+            aria-hidden="true"
+        >
+            <div class="screen-status-primary" id="screen-status-primary"></div>
+            <div class="screen-status-secondary" id="screen-status-secondary"></div>
+        </aside>
+
+        <!-- 2. Botón «Más información» en la esquina inferior izquierda -->
+        <div class="bottom-left-more-info">
+            <a
+                class="more-info-btn"
+                id="more-info-btn"
+                href="https://wiki.ead.pucv.cl/Visualizaci%C3%B3n_de_Datos_Interactiva_TDS_2026_-_Misael_Vergara"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Más información (abre en una nueva pestaña)"
+            >
+                <span class="more-info-btn-text">Más información</span>
+                <svg
+                    class="more-info-btn-icon"
+                    viewBox="0 0 24 24"
+                    width="15"
+                    height="15"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.1"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                >
+                    <line x1="7" y1="17" x2="17" y2="7"></line>
+                    <polyline points="7 7 17 7 17 17"></polyline>
+                </svg>
+            </a>
+        </div>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
