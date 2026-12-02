@@ -8866,6 +8866,7 @@ class BandHoverBubblesController {
         this.EXIT_DURATION = 0.5;
 
         this.activeBand = null;
+        this.selectedBand = null;
         this.sessionId = 0;
         this.nextBubbleId = 1;
 
@@ -9402,6 +9403,7 @@ class BandHoverBubblesController {
 
     dismissAll() {
         this.activeBand = null;
+        this.selectedBand = null;
         this.pool = [];
         this.remainingBag = [];
         this.lastSpawnedText = null;
@@ -9415,8 +9417,51 @@ class BandHoverBubblesController {
         }
     }
 
+    setSelectedBand(band) {
+        if (!band || !band.isFilterEnabled || band.introCascadeActive) {
+            this.clearSelectedBand();
+            return;
+        }
+
+        this.selectedBand = band;
+
+        // Mantener intactos los globos y la secuencia si la banda seleccionada ya estaba en hover
+        if (this.activeBand === band) {
+            return;
+        }
+
+        for (let i = 0; i < this.bubbles.length; i++) {
+            this.startBubbleExit(this.bubbles[i]);
+        }
+
+        this.sessionId += 1;
+        this.activeBand = band;
+        this.pool = this.buildPhrasePoolForBand(band);
+        this.remainingBag = [];
+        this.lastSpawnedText = null;
+        this.lastSide = null;
+        this.spawnTimer = 0;
+        this.pendingInitialSpawn = this.pool.length > 0;
+    }
+
+    clearSelectedBand() {
+        this.selectedBand = null;
+        this.dismissAll();
+    }
+
+    clearHover() {
+        if (this.selectedBand) {
+            return;
+        }
+        this.dismissAll();
+    }
+
     showOrUpdateForBand(band) {
-        if (!band || !band.isFilterEnabled || band.introCascadeActive || band.isSelected) {
+        if (this.selectedBand) {
+            return;
+        }
+
+        if (!band || !band.isFilterEnabled || band.introCascadeActive) {
             if (this.activeBand) {
                 this.dismissAll();
             }
@@ -9465,8 +9510,8 @@ class BandHoverBubblesController {
             }
         }
 
-        // 2. Verificar que la banda en hover siga habilitada y no seleccionada
-        if (this.activeBand && (this.activeBand.isSelected || !this.activeBand.isFilterEnabled || this.activeBand.introCascadeActive)) {
+        // 2. Verificar que la banda activa siga habilitada
+        if (this.activeBand && (!this.activeBand.isFilterEnabled || this.activeBand.introCascadeActive)) {
             this.dismissAll();
         }
 
@@ -9721,7 +9766,7 @@ class BandInteractionManager {
             this.hoverPreview.collapseOnSelect();
         }
         if (this.hoverBubbles) {
-            this.hoverBubbles.dismissAll();
+            this.hoverBubbles.setSelectedBand(band);
         }
 
         // Centrar la cúspide del arco en el centro geométrico de la banda seleccionada,
@@ -9753,6 +9798,10 @@ class BandInteractionManager {
 
         this.isInfoPanelOpen = false;
         this.domElement.classList.remove("is-hovering-band");
+
+        if (hadSelectedBand && this.hoverBubbles) {
+            this.hoverBubbles.clearSelectedBand();
+        }
 
         if (hadSelectedBand && this.cameraController) {
             this.cameraController.clearBandFocus();
@@ -9788,7 +9837,7 @@ class BandInteractionManager {
             this.hoverPreview.hideOnLeave();
         }
         if (this.hoverBubbles) {
-            this.hoverBubbles.dismissAll();
+            this.hoverBubbles.clearHover();
         }
         this.domElement.classList.remove("is-hovering-band");
     }
@@ -9896,12 +9945,16 @@ class BandInteractionManager {
                     this.hoverExitGraceElapsed = 0;
                     const trackPoint = hoverHits.length > 0 ? hoverHits[0].point : bestCorridorPoint;
                     band.onCursorHover(trackPoint);
-                    if (this.hoverPreview) {
-                        this.hoverPreview.showOrUpdateForBand(band, trackPoint);
-                        this.hoverPreview.update(dt, this.camera);
-                    }
-                    if (this.hoverBubbles) {
-                        this.hoverBubbles.showOrUpdateForBand(band);
+                    if (!this.selectedBand) {
+                        if (this.hoverPreview) {
+                            this.hoverPreview.showOrUpdateForBand(band, trackPoint);
+                            this.hoverPreview.update(dt, this.camera);
+                        }
+                        if (this.hoverBubbles) {
+                            this.hoverBubbles.showOrUpdateForBand(band);
+                        }
+                    } else if (this.hoverPreview && this.hoverPreview.state === "VISIBLE") {
+                        this.hoverPreview.hideOnLeave();
                     }
                     this.domElement.classList.add("is-hovering-band");
                     return;
@@ -9911,7 +9964,7 @@ class BandInteractionManager {
                 const graceLimit = SCENE_CONFIG.bandDefaults.hoverExitGraceDuration || 0.11;
                 this.hoverExitGraceElapsed += dt;
                 if (this.hoverExitGraceElapsed < graceLimit) {
-                    if (this.hoverPreview) {
+                    if (!this.selectedBand && this.hoverPreview) {
                         this.hoverPreview.update(dt, this.camera);
                     }
                     this.domElement.classList.add("is-hovering-band");
@@ -9968,12 +10021,16 @@ class BandInteractionManager {
 
             this.hoveredBand = bestBand;
             this.hoveredBand.onCursorHover(bestPoint);
-            if (this.hoverPreview) {
-                this.hoverPreview.showOrUpdateForBand(this.hoveredBand, bestPoint);
-                this.hoverPreview.update(dt, this.camera);
-            }
-            if (this.hoverBubbles) {
-                this.hoverBubbles.showOrUpdateForBand(this.hoveredBand);
+            if (!this.selectedBand) {
+                if (this.hoverPreview) {
+                    this.hoverPreview.showOrUpdateForBand(this.hoveredBand, bestPoint);
+                    this.hoverPreview.update(dt, this.camera);
+                }
+                if (this.hoverBubbles) {
+                    this.hoverBubbles.showOrUpdateForBand(this.hoveredBand);
+                }
+            } else if (this.hoverPreview && this.hoverPreview.state === "VISIBLE") {
+                this.hoverPreview.hideOnLeave();
             }
             this.domElement.classList.add("is-hovering-band");
         } finally {
