@@ -54,6 +54,7 @@ const SCENE_CONFIG = {
         near: 0.1,
         far: 500,
         initialRadius: 66,
+        introEndRadius: 75,
         minRadius: 22,
         maxRadius: 115,
         initialPolarAngle: 0.86, // Ángulo picado general
@@ -790,6 +791,11 @@ const BUENOS_AIRES_STREET_DETAILS = {
         ]
     }
 };
+
+// Registros de filas de la tabla original de encuestas de Barrio de San Nicolás (Buenos Aires),
+// correspondientes al rango F1–F39 referenciado en los datos de origen (39 filas en total; 38 IDs citados
+// directamente en las 9 calles principales, con F20 sin asignación directa a una de esas calles).
+const BUENOS_AIRES_SURVEY_ROW_IDS = Array.from({ length: 39 }, (_, idx) => `F${idx + 1}`);
 
 // ==========================================================
 // 3. DATOS DEL MODELO 2: BARRIO PUERTO (VALPARAÍSO)
@@ -7415,6 +7421,7 @@ function createBuenosAiresModel(scene) {
         key: "buenos-aires",
         city: "Buenos Aires",
         neighborhood: "Barrio de San Nicolás",
+        surveyCount: BUENOS_AIRES_SURVEY_ROW_IDS.length,
         switchButtonText: "Cambiar a Valparaíso",
         rootGroup,
         dataEngine,
@@ -7779,6 +7786,7 @@ function createValparaisoModel(scene) {
         key: "valparaiso",
         city: "Valparaíso",
         neighborhood: "Barrio Puerto",
+        surveyCount: VALPARAISO_SURVEY_RESPONSES.length,
         switchButtonText: "Cambiar a Buenos Aires",
         rootGroup,
         dataEngine,
@@ -8294,6 +8302,7 @@ class BandHoverPreviewController {
         this.staticArchSamplePoints3D = [];
         this.projVec = new THREE.Vector3();
         this.lockedSlotKey = null;
+        this.lastScreenRect = null;
 
         this.cachedData = null;
         this.domRefs = null;
@@ -8634,6 +8643,7 @@ class BandHoverPreviewController {
     collapseOnSelect() {
         if (!this.el) return;
         this.activeBand = null;
+        this.lastScreenRect = null;
         this.state = "COLLAPSING_SELECT";
         this.el.classList.remove("is-visible", "is-hiding");
         this.el.classList.add("is-collapsing-select");
@@ -8643,9 +8653,11 @@ class BandHoverPreviewController {
     hideOnLeave() {
         if (!this.el || this.state === "HIDDEN" || this.state === "COLLAPSING_SELECT") {
             this.activeBand = null;
+            this.lastScreenRect = null;
             return;
         }
         this.activeBand = null;
+        this.lastScreenRect = null;
         this.state = "HIDING";
         this.el.classList.remove("is-visible", "is-collapsing-select");
         this.el.classList.add("is-hiding");
@@ -8775,7 +8787,7 @@ class BandHoverPreviewController {
                 0,
                 0,
                 326,
-                386
+                412
             );
 
             const centerCardX = cx + cardW * 0.5;
@@ -8829,6 +8841,724 @@ class BandHoverPreviewController {
 
         this.el.style.setProperty("--hx", `${targetX.toFixed(1)}px`);
         this.el.style.setProperty("--hy", `${targetY.toFixed(1)}px`);
+
+        this.lastScreenRect = {
+            left: targetX,
+            top: targetY,
+            right: targetX + cardW,
+            bottom: targetY + cardH
+        };
+    }
+}
+
+// ==========================================================
+// 10B. GLOBOS FLOTANTES CON EMOCIONES Y FRASES CLAVE EN HOVER
+// ==========================================================
+
+class BandHoverBubblesController {
+    constructor(hoverPreview = null) {
+        this.layerEl = document.getElementById("band-hover-bubbles-layer");
+        this.hoverPreview = hoverPreview || null;
+
+        this.MAX_ACTIVE_BUBBLES = 5;
+        this.SPAWN_INTERVAL = 0.7;
+        this.ENTRY_DURATION = 0.5;
+        this.EXIT_DURATION = 0.5;
+
+        this.activeBand = null;
+        this.sessionId = 0;
+        this.nextBubbleId = 1;
+
+        this.pool = [];
+        this.remainingBag = [];
+        this.lastSpawnedText = null;
+        this.lastSide = null;
+
+        this.spawnTimer = 0;
+        this.pendingInitialSpawn = false;
+        this.bubbles = [];
+
+        this.projVec = new THREE.Vector3();
+        this.tempWorldVec = new THREE.Vector3();
+    }
+
+    buildPhrasePoolForBand(band) {
+        if (!band || !band.dataEngine || typeof band.dataEngine.getStreetDetails !== "function") {
+            return [];
+        }
+
+        const details = band.dataEngine.getStreetDetails(band.id);
+        if (!details) return [];
+
+        const seen = new Set();
+        const result = [];
+
+        const collectFromList = (list) => {
+            if (!Array.isArray(list)) return;
+            for (let i = 0; i < list.length; i++) {
+                const entry = list[i];
+                let rawText = null;
+                if (typeof entry === "string") {
+                    rawText = entry;
+                } else if (entry && typeof entry.texto === "string") {
+                    rawText = entry.texto;
+                }
+                if (!rawText) continue;
+
+                const trimmed = rawText.trim();
+                if (!trimmed) continue;
+
+                const key = trimmed.toLocaleLowerCase("es");
+                if (seen.has(key)) continue;
+
+                seen.add(key);
+                result.push(trimmed);
+            }
+        };
+
+        collectFromList(details.emociones);
+        collectFromList(details.otrosAspectos);
+
+        return result;
+    }
+
+    refillShuffledBag() {
+        const copy = this.pool.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            const tmp = copy[i];
+            copy[i] = copy[j];
+            copy[j] = tmp;
+        }
+        this.remainingBag = copy;
+    }
+
+    drawNextPhrase() {
+        if (this.pool.length === 0) return null;
+
+        const currentlyVisibleTexts = new Set();
+        for (let i = 0; i < this.bubbles.length; i++) {
+            const b = this.bubbles[i];
+            if (b.band === this.activeBand && b.state !== "EXITING") {
+                currentlyVisibleTexts.add(b.text);
+            }
+        }
+
+        if (this.pool.length <= this.MAX_ACTIVE_BUBBLES && currentlyVisibleTexts.size >= this.pool.length) {
+            return null;
+        }
+
+        const totalAttempts = this.pool.length * 2 + 4;
+        for (let attempt = 0; attempt < totalAttempts; attempt++) {
+            if (this.remainingBag.length === 0) {
+                this.refillShuffledBag();
+            }
+
+            let chosenIdx = -1;
+            for (let i = 0; i < this.remainingBag.length; i++) {
+                const candidate = this.remainingBag[i];
+                const isAlreadyVisible = currentlyVisibleTexts.has(candidate);
+                const isImmediateRepeat = this.pool.length > 1 && candidate === this.lastSpawnedText;
+                if (!isAlreadyVisible && !isImmediateRepeat) {
+                    chosenIdx = i;
+                    break;
+                }
+            }
+
+            if (chosenIdx === -1) {
+                for (let i = 0; i < this.remainingBag.length; i++) {
+                    if (!currentlyVisibleTexts.has(this.remainingBag[i])) {
+                        chosenIdx = i;
+                        break;
+                    }
+                }
+            }
+
+            if (chosenIdx !== -1) {
+                return this.remainingBag.splice(chosenIdx, 1)[0];
+            }
+
+            // Si la bolsa actual solo contenía textos ya visibles, reponer una bolsa nueva
+            this.refillShuffledBag();
+        }
+
+        return null;
+    }
+
+    computeBandSpatialRef(band) {
+        const pos = band.config.position;
+        const isHorizontal = band.config.orientation === "horizontal";
+        const maxElev = band.config.maxElevation || SCENE_CONFIG.bandDefaults.maxElevation;
+        const thickness = band.config.thickness || SCENE_CONFIG.bandDefaults.thickness;
+        const halfW = (band.config.width || SCENE_CONFIG.bandDefaults.width) * 0.72;
+        const halfSpan = (band.config.length || 20.0) * 0.26;
+
+        const anchorLocal = new THREE.Vector3(
+            pos.x,
+            maxElev * 0.56 + thickness * 0.5,
+            pos.z
+        );
+
+        const topY = maxElev * 1.05 + thickness + 0.85;
+        const baseY = 0.08;
+        const longOffsets = [-halfSpan, 0, halfSpan];
+        const transOffsets = [-halfW, halfW];
+        const samplePoints = [];
+
+        for (let i = 0; i < longOffsets.length; i++) {
+            const u = longOffsets[i];
+            const localTopY = i === 1 ? topY : topY * 0.76;
+            for (let j = 0; j < transOffsets.length; j++) {
+                const v = transOffsets[j];
+                const wx = isHorizontal ? pos.x + u : pos.x + v;
+                const wz = isHorizontal ? pos.z + v : pos.z + u;
+                samplePoints.push(
+                    new THREE.Vector3(wx, baseY, wz),
+                    new THREE.Vector3(wx, localTopY, wz)
+                );
+            }
+        }
+
+        return {
+            parentObj: band.mesh ? band.mesh.parent : null,
+            anchorLocal,
+            samplePoints
+        };
+    }
+
+    projectSpatialRef(spatialRef, camera) {
+        if (!spatialRef || !camera) return { valid: false };
+
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const parentMatrix = spatialRef.parentObj ? spatialRef.parentObj.matrixWorld : null;
+
+        this.tempWorldVec.copy(spatialRef.anchorLocal);
+        if (parentMatrix) {
+            this.tempWorldVec.applyMatrix4(parentMatrix);
+        }
+        this.projVec.copy(this.tempWorldVec).project(camera);
+
+        if (this.projVec.z < -1.0 || this.projVec.z > 1.0) {
+            return { valid: false };
+        }
+
+        const anchorX = (this.projVec.x * 0.5 + 0.5) * vw;
+        const anchorY = (-this.projVec.y * 0.5 + 0.5) * vh;
+
+        let archMinX = anchorX - 36;
+        let archMaxX = anchorX + 36;
+        let archMinY = anchorY - 46;
+        let archMaxY = anchorY + 46;
+
+        if (spatialRef.samplePoints && spatialRef.samplePoints.length > 0) {
+            archMinX = Infinity;
+            archMaxX = -Infinity;
+            archMinY = Infinity;
+            archMaxY = -Infinity;
+
+            for (let i = 0; i < spatialRef.samplePoints.length; i++) {
+                this.tempWorldVec.copy(spatialRef.samplePoints[i]);
+                if (parentMatrix) {
+                    this.tempWorldVec.applyMatrix4(parentMatrix);
+                }
+                this.projVec.copy(this.tempWorldVec).project(camera);
+                const sx = (this.projVec.x * 0.5 + 0.5) * vw;
+                const sy = (-this.projVec.y * 0.5 + 0.5) * vh;
+                if (sx < archMinX) archMinX = sx;
+                if (sx > archMaxX) archMaxX = sx;
+                if (sy < archMinY) archMinY = sy;
+                if (sy > archMaxY) archMaxY = sy;
+            }
+        }
+
+        return {
+            valid: true,
+            anchorX,
+            anchorY,
+            archMinX,
+            archMaxX,
+            archMinY,
+            archMaxY
+        };
+    }
+
+    getProtectedUIRects() {
+        const rects = [];
+        const pad = 12;
+
+        const addDomRect = (selector, onlyIfClass = null) => {
+            const el = document.querySelector(selector);
+            if (!el) return;
+            if (onlyIfClass && !el.classList.contains(onlyIfClass)) return;
+            const r = el.getBoundingClientRect();
+            if (r.width <= 1 || r.height <= 1) return;
+            rects.push({
+                left: r.left - pad,
+                top: r.top - pad,
+                right: r.right + pad,
+                bottom: r.bottom + pad
+            });
+        };
+
+        addDomRect(".top-left-hud");
+        addDomRect(".top-center-ModelSwitch");
+        addDomRect(".screen-status-indicator");
+        addDomRect(".bottom-left-more-info");
+        addDomRect("#street-info-panel", "is-open");
+        addDomRect("#how-it-works-window", "is-open");
+
+        if (this.hoverPreview && this.hoverPreview.state === "VISIBLE") {
+            if (this.hoverPreview.lastScreenRect) {
+                const r = this.hoverPreview.lastScreenRect;
+                rects.push({
+                    left: r.left - pad,
+                    top: r.top - pad,
+                    right: r.right + pad,
+                    bottom: r.bottom + pad
+                });
+            } else {
+                addDomRect("#band-hover-preview", "is-visible");
+            }
+        }
+
+        return rects;
+    }
+
+    rectOverlapArea(ax0, ay0, ax1, ay1, bx0, by0, bx1, by1) {
+        const ox = Math.max(0, Math.min(ax1, bx1) - Math.max(ax0, bx0));
+        const oy = Math.max(0, Math.min(ay1, by1) - Math.max(ay0, by0));
+        return ox * oy;
+    }
+
+    computeSlotRawPos(slotIndex, proj, w, h, jitterX = 0, jitterY = 0) {
+        const archW = Math.max(48, proj.archMaxX - proj.archMinX);
+        const archH = Math.max(64, proj.archMaxY - proj.archMinY);
+        const archMidY = (proj.archMinY + proj.archMaxY) * 0.5;
+        const archMidX = (proj.archMinX + proj.archMaxX) * 0.5;
+
+        const rightBase = proj.archMaxX + 20;
+        const leftBase = proj.archMinX - w - 20;
+
+        // 10 posiciones laterales escalonadas (5 derecha, 5 izquierda) + 2 alternativas superior/inferior laterales
+        const slots = [
+            { side: "right", x: rightBase + 10, y: archMidY - h * 0.55 },
+            { side: "left", x: leftBase - 10, y: archMidY - h * 0.55 },
+            { side: "right", x: rightBase + 34, y: proj.archMinY - h * 0.15 },
+            { side: "left", x: leftBase - 34, y: proj.archMinY + archH * 0.14 - h * 0.4 },
+            { side: "right", x: rightBase + 26, y: proj.archMaxY - archH * 0.16 - h * 0.5 },
+            { side: "left", x: leftBase - 24, y: proj.archMaxY - h * 0.65 },
+            { side: "right", x: rightBase + Math.min(90, archW * 0.25) + 46, y: archMidY - h * 1.15 },
+            { side: "left", x: leftBase - Math.min(90, archW * 0.25) - 46, y: archMidY + h * 0.25 },
+            { side: "right", x: rightBase + 62, y: archMidY + h * 0.68 },
+            { side: "left", x: leftBase - 58, y: proj.archMinY - h * 0.35 },
+            { side: "right", x: archMidX + 28, y: proj.archMinY - h - 22 },
+            { side: "left", x: archMidX - w - 28, y: proj.archMaxY + 22 }
+        ];
+
+        const safeIdx = ((slotIndex % slots.length) + slots.length) % slots.length;
+        const def = slots[safeIdx];
+        return {
+            slotIndex: safeIdx,
+            side: def.side,
+            x: def.x + jitterX,
+            y: def.y + jitterY
+        };
+    }
+
+    scoreSlotPosition(rawPos, w, h, proj, uiRects, excludeBubbleId = -1) {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const margin = 16;
+        const minX = margin;
+        const maxX = Math.max(margin, vw - w - margin);
+        const minY = margin;
+        const maxY = Math.max(margin, vh - h - margin);
+
+        const cx = THREE.MathUtils.clamp(rawPos.x, minX, maxX);
+        const cy = THREE.MathUtils.clamp(rawPos.y, minY, maxY);
+        const clampDist = Math.hypot(cx - rawPos.x, cy - rawPos.y);
+
+        let uiOverlap = 0;
+        for (let i = 0; i < uiRects.length; i++) {
+            const r = uiRects[i];
+            uiOverlap += this.rectOverlapArea(cx, cy, cx + w, cy + h, r.left, r.top, r.right, r.bottom);
+        }
+
+        const archOverlap = this.rectOverlapArea(
+            cx,
+            cy,
+            cx + w,
+            cy + h,
+            proj.archMinX - 14,
+            proj.archMinY - 14,
+            proj.archMaxX + 14,
+            proj.archMaxY + 14
+        );
+
+        let bubbleOverlap = 0;
+        let sameSlotPenalty = 0;
+        let verticalCrowdingPenalty = 0;
+        for (let i = 0; i < this.bubbles.length; i++) {
+            const other = this.bubbles[i];
+            if (other.id === excludeBubbleId || !other.hasPosition) continue;
+            const ox = other.curX;
+            const oy = other.curY;
+            bubbleOverlap += this.rectOverlapArea(
+                cx,
+                cy,
+                cx + w,
+                cy + h,
+                ox - 12,
+                oy - 12,
+                ox + other.width + 12,
+                oy + other.height + 12
+            );
+            if (other.slotIndex === rawPos.slotIndex) {
+                sameSlotPenalty += 180;
+            }
+            const dy = Math.abs((cy + h * 0.5) - (oy + other.height * 0.5));
+            if (dy < 26) {
+                verticalCrowdingPenalty += (26 - dy) * 2.2;
+            }
+        }
+
+        const centerDist = Math.hypot((cx + w * 0.5) - proj.anchorX, (cy + h * 0.5) - proj.anchorY);
+        const sideBalanceBonus = this.lastSide && rawPos.side !== this.lastSide ? -28 : 0;
+
+        const score =
+            uiOverlap * 240.0 +
+            archOverlap * 190.0 +
+            bubbleOverlap * 170.0 +
+            clampDist * 45.0 +
+            sameSlotPenalty +
+            verticalCrowdingPenalty +
+            centerDist * 0.35 +
+            sideBalanceBonus;
+
+        return {
+            slotIndex: rawPos.slotIndex,
+            side: rawPos.side,
+            cx,
+            cy,
+            uiOverlap,
+            archOverlap,
+            bubbleOverlap,
+            score
+        };
+    }
+
+    pickBestSlot(proj, w, h, uiRects, jitterX, jitterY, excludeBubbleId = -1) {
+        let best = null;
+        const totalSlots = 12;
+
+        for (let i = 0; i < totalSlots; i++) {
+            const rawPos = this.computeSlotRawPos(i, proj, w, h, jitterX, jitterY);
+            const evalRes = this.scoreSlotPosition(rawPos, w, h, proj, uiRects, excludeBubbleId);
+            if (!best || evalRes.score < best.score) {
+                best = evalRes;
+            }
+        }
+
+        return best;
+    }
+
+    createBubbleDOM(phrase) {
+        const wrapperEl = document.createElement("div");
+        wrapperEl.className = "band-hover-bubble";
+        wrapperEl.setAttribute("role", "presentation");
+
+        const cardEl = document.createElement("div");
+        cardEl.className = "band-hover-bubble-card";
+
+        const svgNS = "http://www.w3.org/2000/svg";
+        const trailSvg = document.createElementNS(svgNS, "svg");
+        trailSvg.setAttribute("class", "hover-bubble-trail-svg");
+        trailSvg.setAttribute("aria-hidden", "true");
+
+        const glowRect = document.createElementNS(svgNS, "rect");
+        glowRect.setAttribute("class", "hover-bubble-trail-glow");
+        glowRect.setAttribute("pathLength", "100");
+
+        const strokeRect = document.createElementNS(svgNS, "rect");
+        strokeRect.setAttribute("class", "hover-bubble-trail-stroke");
+        strokeRect.setAttribute("pathLength", "100");
+
+        trailSvg.appendChild(glowRect);
+        trailSvg.appendChild(strokeRect);
+
+        const textEl = document.createElement("span");
+        textEl.className = "hover-bubble-text";
+        textEl.textContent = phrase;
+
+        cardEl.appendChild(trailSvg);
+        cardEl.appendChild(textEl);
+        wrapperEl.appendChild(cardEl);
+
+        this.layerEl.appendChild(wrapperEl);
+
+        // Medir el tamaño real adaptado al texto para ajustar el SVG de la estela al perímetro exacto
+        const w = Math.max(48, Math.ceil(cardEl.offsetWidth));
+        const h = Math.max(26, Math.ceil(cardEl.offsetHeight));
+        const radius = window.innerWidth <= 820 ? 11 : 12;
+
+        trailSvg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+        trailSvg.setAttribute("width", String(w));
+        trailSvg.setAttribute("height", String(h));
+
+        const rectW = Math.max(2, w - 2);
+        const rectH = Math.max(2, h - 2);
+        const setupRect = (rEl) => {
+            rEl.setAttribute("x", "1");
+            rEl.setAttribute("y", "1");
+            rEl.setAttribute("width", String(rectW));
+            rEl.setAttribute("height", String(rectH));
+            rEl.setAttribute("rx", String(radius));
+            rEl.setAttribute("ry", String(radius));
+        };
+        setupRect(glowRect);
+        setupRect(strokeRect);
+
+        const trailDur = (3.8 + Math.random() * 1.1).toFixed(2);
+        const trailDelay = (-Math.random() * 4.2).toFixed(2);
+        cardEl.style.setProperty("--trail-dur", `${trailDur}s`);
+        cardEl.style.setProperty("--trail-delay", `${trailDelay}s`);
+
+        return { wrapperEl, cardEl, width: w, height: h };
+    }
+
+    spawnBubble(camera) {
+        if (!this.layerEl || !this.activeBand || !camera) return false;
+        if (this.bubbles.length >= this.MAX_ACTIVE_BUBBLES) return false;
+
+        const phrase = this.drawNextPhrase();
+        if (!phrase) return false;
+
+        const spatialRef = this.computeBandSpatialRef(this.activeBand);
+        const proj = this.projectSpatialRef(spatialRef, camera);
+        if (!proj.valid) return false;
+
+        const { wrapperEl, cardEl, width, height } = this.createBubbleDOM(phrase);
+        const jitterX = (Math.random() - 0.5) * 16;
+        const jitterY = (Math.random() - 0.5) * 14;
+        const uiRects = this.getProtectedUIRects();
+        const chosen = this.pickBestSlot(proj, width, height, uiRects, jitterX, jitterY, -1);
+
+        if (!chosen) {
+            wrapperEl.remove();
+            return false;
+        }
+
+        wrapperEl.style.setProperty("--bx", `${chosen.cx.toFixed(1)}px`);
+        wrapperEl.style.setProperty("--by", `${chosen.cy.toFixed(1)}px`);
+
+        const bubble = {
+            id: this.nextBubbleId++,
+            sessionId: this.sessionId,
+            band: this.activeBand,
+            text: phrase,
+            el: wrapperEl,
+            cardEl,
+            width,
+            height,
+            state: "ENTERING",
+            age: 0,
+            exitElapsed: 0,
+            spatialRef,
+            slotIndex: chosen.slotIndex,
+            side: chosen.side,
+            jitterX,
+            jitterY,
+            curX: chosen.cx,
+            curY: chosen.cy,
+            hasPosition: true
+        };
+
+        this.bubbles.push(bubble);
+        this.lastSide = chosen.side;
+        this.lastSpawnedText = phrase;
+        return true;
+    }
+
+    startBubbleExit(bubble) {
+        if (!bubble || bubble.state === "EXITING") return;
+        bubble.state = "EXITING";
+        bubble.exitElapsed = 0;
+        if (bubble.el) {
+            bubble.el.classList.add("is-exiting");
+        }
+    }
+
+    retireOldestActiveBubbleForBand(band) {
+        for (let i = 0; i < this.bubbles.length; i++) {
+            const b = this.bubbles[i];
+            if (b.band === band && b.state !== "EXITING") {
+                this.startBubbleExit(b);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    dismissAll() {
+        this.activeBand = null;
+        this.pool = [];
+        this.remainingBag = [];
+        this.lastSpawnedText = null;
+        this.lastSide = null;
+        this.spawnTimer = 0;
+        this.pendingInitialSpawn = false;
+        this.sessionId += 1;
+
+        for (let i = 0; i < this.bubbles.length; i++) {
+            this.startBubbleExit(this.bubbles[i]);
+        }
+    }
+
+    showOrUpdateForBand(band) {
+        if (!band || !band.isFilterEnabled || band.introCascadeActive || band.isSelected) {
+            if (this.activeBand) {
+                this.dismissAll();
+            }
+            return;
+        }
+
+        if (this.activeBand === band) {
+            return;
+        }
+
+        // Cambio rápido entre bandas: retirar simultáneamente los globos anteriores e iniciar nueva sesión aislada
+        for (let i = 0; i < this.bubbles.length; i++) {
+            this.startBubbleExit(this.bubbles[i]);
+        }
+
+        this.sessionId += 1;
+        this.activeBand = band;
+        this.pool = this.buildPhrasePoolForBand(band);
+        this.remainingBag = [];
+        this.lastSpawnedText = null;
+        this.lastSide = null;
+        this.spawnTimer = 0;
+        this.pendingInitialSpawn = this.pool.length > 0;
+    }
+
+    update(dt, camera) {
+        const safeDt = Math.min(Math.max(dt || 0.016, 0), 0.05);
+
+        // 1. Avanzar ciclo de vida de globos y limpiar nodos que terminaron su salida de 0,5 s
+        for (let i = this.bubbles.length - 1; i >= 0; i--) {
+            const b = this.bubbles[i];
+            b.age += safeDt;
+
+            if (b.state === "ENTERING" && b.age >= this.ENTRY_DURATION) {
+                b.state = "VISIBLE";
+            }
+
+            if (b.state === "EXITING") {
+                b.exitElapsed += safeDt;
+                if (b.exitElapsed >= this.EXIT_DURATION) {
+                    if (b.el && b.el.parentNode) {
+                        b.el.parentNode.removeChild(b.el);
+                    }
+                    this.bubbles.splice(i, 1);
+                }
+            }
+        }
+
+        // 2. Verificar que la banda en hover siga habilitada y no seleccionada
+        if (this.activeBand && (this.activeBand.isSelected || !this.activeBand.isFilterEnabled || this.activeBand.introCascadeActive)) {
+            this.dismissAll();
+        }
+
+        // 3. Aparición progresiva (primero inmediato, luego cada 0,7 s) respetando el tope estricto de 5 activos (incluidos los salientes)
+        if (this.activeBand && this.pool.length > 0 && camera) {
+            if (this.pendingInitialSpawn) {
+                if (this.bubbles.length < this.MAX_ACTIVE_BUBBLES) {
+                    if (this.spawnBubble(camera)) {
+                        this.pendingInitialSpawn = false;
+                        this.spawnTimer = 0;
+                    }
+                }
+            } else {
+                let activeCurrentCount = 0;
+                let exitingCount = 0;
+                for (let i = 0; i < this.bubbles.length; i++) {
+                    const b = this.bubbles[i];
+                    if (b.state === "EXITING") {
+                        exitingCount += 1;
+                    } else if (b.band === this.activeBand) {
+                        activeCurrentCount += 1;
+                    }
+                }
+
+                const hasMoreToShow =
+                    this.pool.length > this.MAX_ACTIVE_BUBBLES ||
+                    activeCurrentCount < this.pool.length;
+
+                if (hasMoreToShow) {
+                    this.spawnTimer += safeDt;
+
+                    // Si ya hay 5 activos y viene un relevo en 0,5 s, iniciar la salida del más antiguo antes de superar el límite
+                    if (
+                        this.bubbles.length >= this.MAX_ACTIVE_BUBBLES &&
+                        exitingCount === 0 &&
+                        this.spawnTimer >= (this.SPAWN_INTERVAL - this.EXIT_DURATION)
+                    ) {
+                        this.retireOldestActiveBubbleForBand(this.activeBand);
+                    }
+
+                    if (this.spawnTimer >= this.SPAWN_INTERVAL) {
+                        if (this.bubbles.length < this.MAX_ACTIVE_BUBBLES) {
+                            if (this.spawnBubble(camera)) {
+                                this.spawnTimer = 0;
+                            }
+                        } else {
+                            this.spawnTimer = this.SPAWN_INTERVAL;
+                            if (exitingCount === 0) {
+                                this.retireOldestActiveBubbleForBand(this.activeBand);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 4. Actualizar posiciones con movimiento de cámara protegiendo todos los elementos de interfaz
+        if (this.bubbles.length > 0 && camera) {
+            const uiRects = this.getProtectedUIRects();
+            const lerpAlpha = 1 - Math.exp(-14 * safeDt);
+
+            for (let i = 0; i < this.bubbles.length; i++) {
+                const b = this.bubbles[i];
+                const proj = this.projectSpatialRef(b.spatialRef, camera);
+                if (!proj.valid) continue;
+
+                const rawPos = this.computeSlotRawPos(b.slotIndex, proj, b.width, b.height, b.jitterX, b.jitterY);
+                let evalPos = this.scoreSlotPosition(rawPos, b.width, b.height, proj, uiRects, b.id);
+
+                // Reacomodar suavemente solo si el giro de cámara coloca el globo sobre la banda o sobre la interfaz
+                if (evalPos.uiOverlap > 120 || evalPos.archOverlap > 180) {
+                    const altPos = this.pickBestSlot(proj, b.width, b.height, uiRects, b.jitterX, b.jitterY, b.id);
+                    if (altPos && altPos.score + 220 < evalPos.score) {
+                        b.slotIndex = altPos.slotIndex;
+                        b.side = altPos.side;
+                        evalPos = altPos;
+                    }
+                }
+
+                if (!b.hasPosition) {
+                    b.curX = evalPos.cx;
+                    b.curY = evalPos.cy;
+                    b.hasPosition = true;
+                } else {
+                    b.curX += (evalPos.cx - b.curX) * lerpAlpha;
+                    b.curY += (evalPos.cy - b.curY) * lerpAlpha;
+                }
+
+                b.el.style.setProperty("--bx", `${b.curX.toFixed(1)}px`);
+                b.el.style.setProperty("--by", `${b.curY.toFixed(1)}px`);
+            }
+        }
     }
 }
 
@@ -8865,6 +9595,8 @@ class BandInteractionManager {
 
         // Panel informativo dinámico de vista previa al hacer hover sobre una banda (Sección 7)
         this.hoverPreview = new BandHoverPreviewController();
+        // Globos flotantes efímeros con emociones y frases clave al hacer hover sobre una banda
+        this.hoverBubbles = new BandHoverBubblesController(this.hoverPreview);
 
         this.bindEvents();
     }
@@ -8988,6 +9720,9 @@ class BandInteractionManager {
         if (this.hoverPreview) {
             this.hoverPreview.collapseOnSelect();
         }
+        if (this.hoverBubbles) {
+            this.hoverBubbles.dismissAll();
+        }
 
         // Centrar la cúspide del arco en el centro geométrico de la banda seleccionada,
         // alineada con la etiqueta elevada y centrada (Sección 3)
@@ -9052,6 +9787,9 @@ class BandInteractionManager {
         if (this.hoverPreview) {
             this.hoverPreview.hideOnLeave();
         }
+        if (this.hoverBubbles) {
+            this.hoverBubbles.dismissAll();
+        }
         this.domElement.classList.remove("is-hovering-band");
     }
 
@@ -9086,151 +9824,163 @@ class BandInteractionManager {
     }
 
     update(isDraggingCamera, dt = 0.016) {
-        if (this.isTransitionLocked) {
-            this.domElement.classList.remove("is-hovering-band");
-            return;
-        }
+        try {
+            if (this.isTransitionLocked) {
+                this.domElement.classList.remove("is-hovering-band");
+                return;
+            }
 
-        if (this.selectedBand && !this.selectedBand.isFilterEnabled) {
-            this.clearSelectedBand(true);
-        }
+            if (this.selectedBand && !this.selectedBand.isFilterEnabled) {
+                this.clearSelectedBand(true);
+            }
 
-        if (!this.hasValidPointer || isDraggingCamera) {
-            this.releaseHoveredBand();
-            return;
-        }
-
-        if (this.returningLockedBand && this.returningLockedBand.state === "IDLE") {
-            this.returningLockedBand = null;
-        }
-
-        this.raycaster.setFromCamera(this.pointerNDC, this.camera);
-
-        if (this.hoveredBand) {
-            if (!this.hoveredBand.isFilterEnabled) {
+            if (!this.hasValidPointer || isDraggingCamera) {
                 this.releaseHoveredBand();
                 return;
             }
 
-            const band = this.hoveredBand;
-            const hoverTargets = [band.mesh, band.restColliderMesh];
-            if (band.volumeHitboxMesh) {
-                hoverTargets.push(band.volumeHitboxMesh);
-            }
-            const hoverHits = this.raycaster.intersectObjects(hoverTargets, false);
-
-            const isHorizontal = band.config.orientation === "horizontal";
-            const maxLong = band.config.length * 0.5;
-            const maxTrans = band.config.width * 0.94;
-
-            let stillInElasticCorridor = false;
-            let bestCorridorPoint = null;
-            let bestTransDiff = Infinity;
-
-            // Muestrear múltiples planos a lo largo de la elevación de la banda y sus capas secundarias
-            const candidatePlanesY = [
-                0.0,
-                band.currentElevation * 0.25,
-                band.currentElevation * 0.55,
-                band.currentElevation * 0.85
-            ];
-            for (let pIdx = 0; pIdx < candidatePlanesY.length; pIdx++) {
-                this.horizontalPlane.constant = -candidatePlanesY[pIdx];
-                if (this.raycaster.ray.intersectPlane(this.horizontalPlane, this.planeHitPoint)) {
-                    const longDelta = isHorizontal
-                        ? Math.abs(this.planeHitPoint.x - band.config.position.x)
-                        : Math.abs(this.planeHitPoint.z - band.config.position.z);
-                    const transCoord = isHorizontal
-                        ? (this.planeHitPoint.z - band.config.position.z)
-                        : (this.planeHitPoint.x - band.config.position.x);
-                    const transDiff = Math.abs(transCoord - band.currentLateral * 0.5);
-
-                    if (longDelta <= maxLong && transDiff <= maxTrans && transDiff < bestTransDiff) {
-                        stillInElasticCorridor = true;
-                        bestTransDiff = transDiff;
-                        bestCorridorPoint = this.planeHitPoint.clone();
-                    }
-                }
+            if (this.returningLockedBand && this.returningLockedBand.state === "IDLE") {
+                this.returningLockedBand = null;
             }
 
-            if (hoverHits.length > 0 || stillInElasticCorridor) {
-                this.hoverExitGraceElapsed = 0;
-                const trackPoint = hoverHits.length > 0 ? hoverHits[0].point : bestCorridorPoint;
-                band.onCursorHover(trackPoint);
-                if (this.hoverPreview) {
-                    this.hoverPreview.showOrUpdateForBand(band, trackPoint);
-                    this.hoverPreview.update(dt, this.camera);
-                }
-                this.domElement.classList.add("is-hovering-band");
-                return;
-            }
+            this.raycaster.setFromCamera(this.pointerNDC, this.camera);
 
-            // Tolerancia temporal de salida (Sección 1.4) para evitar fluctuaciones mínimas del raycasting
-            const graceLimit = SCENE_CONFIG.bandDefaults.hoverExitGraceDuration || 0.11;
-            this.hoverExitGraceElapsed += dt;
-            if (this.hoverExitGraceElapsed < graceLimit) {
-                if (this.hoverPreview) {
-                    this.hoverPreview.update(dt, this.camera);
-                }
-                this.domElement.classList.add("is-hovering-band");
-                return;
-            }
-
-            this.releaseHoveredBand();
-        }
-
-        const enabledTargets = this.getEnabledRaycastTargets();
-        if (enabledTargets.length === 0) {
-            this.domElement.classList.remove("is-hovering-band");
-            return;
-        }
-
-        const hits = this.raycaster.intersectObjects(enabledTargets, false);
-        if (hits.length === 0) {
-            this.domElement.classList.remove("is-hovering-band");
-            return;
-        }
-
-        let bestBand = null;
-        let bestPoint = null;
-        let minCenterlineDist = Infinity;
-
-        for (let i = 0; i < hits.length; i++) {
-            const candidateBand = hits[i].object.userData.band;
-            if (!candidateBand || !candidateBand.isFilterEnabled) continue;
-
-            const { absTransDist } = candidateBand.extractLocalCoordinates(hits[i].point);
-            if (absTransDist < minCenterlineDist) {
-                minCenterlineDist = absTransDist;
-                bestBand = candidateBand;
-                bestPoint = hits[i].point;
-            }
-        }
-
-        if (!bestBand) return;
-
-        if (this.returningLockedBand && this.returningLockedBand.state === "RETURNING") {
-            if (bestBand !== this.returningLockedBand) {
-                const returnProgress =
-                    this.returningLockedBand.returnElapsed /
-                    Math.max(0.1, this.returningLockedBand.config.returnDuration);
-
-                const inIntersection = this.isPointNearIntersection(bestPoint);
-                if (returnProgress < 0.30 || inIntersection) {
-                    this.domElement.classList.remove("is-hovering-band");
+            if (this.hoveredBand) {
+                if (!this.hoveredBand.isFilterEnabled) {
+                    this.releaseHoveredBand();
                     return;
                 }
-            }
-            this.returningLockedBand = null;
-        }
 
-        this.hoveredBand = bestBand;
-        this.hoveredBand.onCursorHover(bestPoint);
-        if (this.hoverPreview) {
-            this.hoverPreview.showOrUpdateForBand(this.hoveredBand, bestPoint);
-            this.hoverPreview.update(dt, this.camera);
+                const band = this.hoveredBand;
+                const hoverTargets = [band.mesh, band.restColliderMesh];
+                if (band.volumeHitboxMesh) {
+                    hoverTargets.push(band.volumeHitboxMesh);
+                }
+                const hoverHits = this.raycaster.intersectObjects(hoverTargets, false);
+
+                const isHorizontal = band.config.orientation === "horizontal";
+                const maxLong = band.config.length * 0.5;
+                const maxTrans = band.config.width * 0.94;
+
+                let stillInElasticCorridor = false;
+                let bestCorridorPoint = null;
+                let bestTransDiff = Infinity;
+
+                // Muestrear múltiples planos a lo largo de la elevación de la banda y sus capas secundarias
+                const candidatePlanesY = [
+                    0.0,
+                    band.currentElevation * 0.25,
+                    band.currentElevation * 0.55,
+                    band.currentElevation * 0.85
+                ];
+                for (let pIdx = 0; pIdx < candidatePlanesY.length; pIdx++) {
+                    this.horizontalPlane.constant = -candidatePlanesY[pIdx];
+                    if (this.raycaster.ray.intersectPlane(this.horizontalPlane, this.planeHitPoint)) {
+                        const longDelta = isHorizontal
+                            ? Math.abs(this.planeHitPoint.x - band.config.position.x)
+                            : Math.abs(this.planeHitPoint.z - band.config.position.z);
+                        const transCoord = isHorizontal
+                            ? (this.planeHitPoint.z - band.config.position.z)
+                            : (this.planeHitPoint.x - band.config.position.x);
+                        const transDiff = Math.abs(transCoord - band.currentLateral * 0.5);
+
+                        if (longDelta <= maxLong && transDiff <= maxTrans && transDiff < bestTransDiff) {
+                            stillInElasticCorridor = true;
+                            bestTransDiff = transDiff;
+                            bestCorridorPoint = this.planeHitPoint.clone();
+                        }
+                    }
+                }
+
+                if (hoverHits.length > 0 || stillInElasticCorridor) {
+                    this.hoverExitGraceElapsed = 0;
+                    const trackPoint = hoverHits.length > 0 ? hoverHits[0].point : bestCorridorPoint;
+                    band.onCursorHover(trackPoint);
+                    if (this.hoverPreview) {
+                        this.hoverPreview.showOrUpdateForBand(band, trackPoint);
+                        this.hoverPreview.update(dt, this.camera);
+                    }
+                    if (this.hoverBubbles) {
+                        this.hoverBubbles.showOrUpdateForBand(band);
+                    }
+                    this.domElement.classList.add("is-hovering-band");
+                    return;
+                }
+
+                // Tolerancia temporal de salida (Sección 1.4) para evitar fluctuaciones mínimas del raycasting
+                const graceLimit = SCENE_CONFIG.bandDefaults.hoverExitGraceDuration || 0.11;
+                this.hoverExitGraceElapsed += dt;
+                if (this.hoverExitGraceElapsed < graceLimit) {
+                    if (this.hoverPreview) {
+                        this.hoverPreview.update(dt, this.camera);
+                    }
+                    this.domElement.classList.add("is-hovering-band");
+                    return;
+                }
+
+                this.releaseHoveredBand();
+            }
+
+            const enabledTargets = this.getEnabledRaycastTargets();
+            if (enabledTargets.length === 0) {
+                this.domElement.classList.remove("is-hovering-band");
+                return;
+            }
+
+            const hits = this.raycaster.intersectObjects(enabledTargets, false);
+            if (hits.length === 0) {
+                this.domElement.classList.remove("is-hovering-band");
+                return;
+            }
+
+            let bestBand = null;
+            let bestPoint = null;
+            let minCenterlineDist = Infinity;
+
+            for (let i = 0; i < hits.length; i++) {
+                const candidateBand = hits[i].object.userData.band;
+                if (!candidateBand || !candidateBand.isFilterEnabled) continue;
+
+                const { absTransDist } = candidateBand.extractLocalCoordinates(hits[i].point);
+                if (absTransDist < minCenterlineDist) {
+                    minCenterlineDist = absTransDist;
+                    bestBand = candidateBand;
+                    bestPoint = hits[i].point;
+                }
+            }
+
+            if (!bestBand) return;
+
+            if (this.returningLockedBand && this.returningLockedBand.state === "RETURNING") {
+                if (bestBand !== this.returningLockedBand) {
+                    const returnProgress =
+                        this.returningLockedBand.returnElapsed /
+                        Math.max(0.1, this.returningLockedBand.config.returnDuration);
+
+                    const inIntersection = this.isPointNearIntersection(bestPoint);
+                    if (returnProgress < 0.30 || inIntersection) {
+                        this.domElement.classList.remove("is-hovering-band");
+                        return;
+                    }
+                }
+                this.returningLockedBand = null;
+            }
+
+            this.hoveredBand = bestBand;
+            this.hoveredBand.onCursorHover(bestPoint);
+            if (this.hoverPreview) {
+                this.hoverPreview.showOrUpdateForBand(this.hoveredBand, bestPoint);
+                this.hoverPreview.update(dt, this.camera);
+            }
+            if (this.hoverBubbles) {
+                this.hoverBubbles.showOrUpdateForBand(this.hoveredBand);
+            }
+            this.domElement.classList.add("is-hovering-band");
+        } finally {
+            if (this.hoverBubbles) {
+                this.hoverBubbles.update(dt, this.camera);
+            }
         }
-        this.domElement.classList.add("is-hovering-band");
     }
 }
 
@@ -9592,7 +10342,7 @@ function applyCameraScreenCompositionOffset(camera) {
     camera.aspect = vw / vh;
 
     if (vw > 820) {
-        const shiftRightPx = Math.round(THREE.MathUtils.clamp(vw * 0.062, 56, 114));
+        const shiftRightPx = Math.round(THREE.MathUtils.clamp(vw * 0.032, 28, 58));
         camera.setViewOffset(vw, vh, -shiftRightPx, 0, vw, vh);
     } else {
         camera.clearViewOffset();
@@ -9875,9 +10625,10 @@ class OrbitalCameraController {
         this.transitionState = "INTRO_WAITING";
         this.transitionElapsed = 0;
 
+        const introTargetRadius = this.cfg.introEndRadius || this.cfg.initialRadius;
         this.azimuthAngle = this.cfg.initialAzimuthAngle - 0.56;
         this.polarAngle = 0.62;
-        this.radius = this.cfg.initialRadius * 1.16;
+        this.radius = introTargetRadius * 1.15;
         this.lookTargetOffset.set(0, 128.0, 0);
 
         this.targetAzimuthAngle = this.azimuthAngle;
@@ -9945,9 +10696,10 @@ class OrbitalCameraController {
             const t = Math.min(1.0, this.transitionElapsed / durIntro);
             const easeOut = 1 - Math.pow(1 - t, 3.0);
 
+            const introTargetRadius = this.cfg.introEndRadius || this.cfg.initialRadius;
             this.azimuthAngle = THREE.MathUtils.lerp(this.startTransAzimuth, this.cfg.initialAzimuthAngle, easeOut);
             this.polarAngle = THREE.MathUtils.lerp(this.startTransPolar, this.cfg.initialPolarAngle, easeOut);
-            this.radius = THREE.MathUtils.lerp(this.startTransRadius, this.cfg.initialRadius, easeOut);
+            this.radius = THREE.MathUtils.lerp(this.startTransRadius, introTargetRadius, easeOut);
             this.orbitPivot.set(0, 0, 0);
             this.lookTargetOffset.set(0, (1.0 - easeOut) * 128.0, 0);
 
@@ -10170,8 +10922,8 @@ class IntroScreenController {
         this.enterBtnEl = document.getElementById("intro-enter-btn");
         this.onEnterCallback = onEnterCallback;
 
-        this.titleFullText = "Bandas perceptivas";
-        this.subtitleFullText = "¿Qué elementos hacen a los adultos mayores cambiar la percepción de su entorno?";
+        this.titleFullText = "BANDAS PERCEPTIVAS";
+        this.subtitleFullText = "¿QUÉ ELEMENTOS HACEN A LOS ADULTOS MAYORES CAMBIAR LA PERCEPCIÓN DE SU ENTORNO?";
 
         this.elapsed = 0.0;
         this.titleStartDelay = 0.10;
@@ -10180,7 +10932,48 @@ class IntroScreenController {
         this.subtitleTypeDuration = 1.08;
 
         this.isTypingDone = false;
+        this.isButtonRevealed = false;
         this.hasEntered = false;
+
+        // Estado de la animación cromática progresiva en hover: verdes -> amarillos -> rojos -> blanco
+        this.isButtonHovered = false;
+        this.hoverChromaticT = 0.0;
+        this.hoverOverlayOpacity = 0.0;
+        this.hoverDriftTime = 0.0;
+        this.hoverDuration = 1.60;
+
+        this._c1 = new THREE.Color();
+        this._c2 = new THREE.Color();
+        this._c3 = new THREE.Color();
+        this._baseMix = new THREE.Color();
+        this._textCol = new THREE.Color();
+        this._borderCol = new THREE.Color();
+        this._glowCol = new THREE.Color();
+
+        this._whiteCol = new THREE.Color("#ffffff");
+        this._darkInkCol = new THREE.Color("#1e222a");
+        this._idleBorderCol = new THREE.Color("#d0d7e2");
+        this._phaseStops = {
+            g1: new THREE.Color("#059669"),
+            g2: new THREE.Color("#22c55e"),
+            g3: new THREE.Color("#2ee56d"),
+            gBase: new THREE.Color("#15803d"),
+            y1: new THREE.Color("#eab308"),
+            y2: new THREE.Color("#f0bf2d"),
+            y3: new THREE.Color("#fde047"),
+            yBase: new THREE.Color("#ca8a04"),
+            r1: new THREE.Color("#dc2626"),
+            r2: new THREE.Color("#e84331"),
+            r3: new THREE.Color("#f87171"),
+            rBase: new THREE.Color("#b91c1c")
+        };
+
+        if (this.enterBtnEl) {
+            this.enterBtnEl.classList.add("is-pre-typing");
+            this.enterBtnEl.disabled = true;
+            this.enterBtnEl.setAttribute("aria-hidden", "true");
+            this.enterBtnEl.tabIndex = -1;
+        }
 
         this.bindEvents();
         this.renderTypingState(0.0);
@@ -10191,6 +10984,115 @@ class IntroScreenController {
         this.enterBtnEl.addEventListener("click", () => {
             this.triggerEnterTransition();
         });
+
+        const setHovered = (active) => {
+            if (!this.isButtonRevealed || this.hasEntered) return;
+            this.isButtonHovered = active;
+        };
+
+        this.enterBtnEl.addEventListener("pointerenter", () => setHovered(true));
+        this.enterBtnEl.addEventListener("pointerleave", () => setHovered(false));
+        this.enterBtnEl.addEventListener("focus", () => setHovered(true));
+        this.enterBtnEl.addEventListener("blur", () => setHovered(false));
+    }
+
+    revealEnterButton() {
+        if (this.isButtonRevealed || !this.enterBtnEl) return;
+        this.isButtonRevealed = true;
+        this.enterBtnEl.classList.remove("is-pre-typing");
+        this.enterBtnEl.disabled = false;
+        this.enterBtnEl.removeAttribute("aria-hidden");
+        this.enterBtnEl.tabIndex = 0;
+    }
+
+    evaluateChromaticPhaseColor(phaseT, greenCol, yellowCol, redCol, outColor) {
+        const p = THREE.MathUtils.clamp(phaseT, 0, 1);
+        if (p < 0.26) {
+            outColor.copy(greenCol);
+        } else if (p < 0.54) {
+            const k = THREE.MathUtils.smoothstep(p, 0.26, 0.54);
+            outColor.copy(greenCol).lerp(yellowCol, k);
+        } else if (p < 0.78) {
+            const k = THREE.MathUtils.smoothstep(p, 0.54, 0.78);
+            outColor.copy(yellowCol).lerp(redCol, k);
+        } else {
+            const k = THREE.MathUtils.smoothstep(p, 0.78, 1.0);
+            outColor.copy(redCol).lerp(this._whiteCol, k);
+        }
+        return outColor;
+    }
+
+    updateButtonHoverAnimation(dt) {
+        if (!this.enterBtnEl) return;
+
+        if (this.isButtonHovered) {
+            const inBlend = 1 - Math.exp(-8.5 * dt);
+            this.hoverOverlayOpacity = THREE.MathUtils.lerp(this.hoverOverlayOpacity, 1.0, inBlend);
+            this.hoverChromaticT = Math.min(1.0, this.hoverChromaticT + dt / Math.max(0.2, this.hoverDuration));
+            this.hoverDriftTime += dt;
+        } else {
+            const outBlend = 1 - Math.exp(-6.5 * dt);
+            this.hoverOverlayOpacity = THREE.MathUtils.lerp(this.hoverOverlayOpacity, 0.0, outBlend);
+            if (this.hoverOverlayOpacity < 0.004) {
+                this.hoverOverlayOpacity = 0.0;
+                this.hoverChromaticT = 0.0;
+            }
+        }
+
+        const t = this.hoverChromaticT;
+        const ps = this._phaseStops;
+
+        // Tres focos desfasados sutilmente para mezclar verdes -> amarillos -> rojos -> blanco de forma orgánica
+        const t1 = THREE.MathUtils.clamp(t * 1.06, 0, 1);
+        const t2 = THREE.MathUtils.clamp((t - 0.04) / 0.96, 0, 1);
+        const t3 = THREE.MathUtils.clamp((t - 0.08) / 0.92, 0, 1);
+
+        this.evaluateChromaticPhaseColor(t1, ps.g1, ps.y1, ps.r1, this._c1);
+        this.evaluateChromaticPhaseColor(t2, ps.g2, ps.y2, ps.r2, this._c2);
+        this.evaluateChromaticPhaseColor(t3, ps.g3, ps.y3, ps.r3, this._c3);
+        this.evaluateChromaticPhaseColor(t, ps.gBase, ps.yBase, ps.rBase, this._baseMix);
+
+        // Convergencia de texto y borde: blanco nítido sobre verdes/amarillos/rojos, texto oscuro sobre blanco final
+        const whitePhase = THREE.MathUtils.smoothstep(t, 0.78, 0.98) * this.hoverOverlayOpacity;
+        this._textCol.copy(this._whiteCol).lerp(this._darkInkCol, whitePhase);
+        this._borderCol.copy(this._idleBorderCol).lerp(this._c2, this.hoverOverlayOpacity);
+        this._glowCol.copy(this._c2);
+
+        const drift = this.hoverDriftTime;
+        const p1x = 24 + Math.sin(drift * 2.1) * 9;
+        const p1y = 50 + Math.cos(drift * 1.7) * 14;
+        const p2x = 54 + Math.cos(drift * 1.8) * 10;
+        const p2y = 46 + Math.sin(drift * 2.3) * 14;
+        const p3x = 80 + Math.sin(drift * 1.6 + 1.2) * 8;
+        const p3y = 54 + Math.cos(drift * 2.0 + 0.8) * 14;
+
+        const st = this.enterBtnEl.style;
+        st.setProperty("--btn-overlay-opacity", this.hoverOverlayOpacity.toFixed(3));
+        st.setProperty("--btn-c1", `#${this._c1.getHexString()}`);
+        st.setProperty("--btn-c2", `#${this._c2.getHexString()}`);
+        st.setProperty("--btn-c3", `#${this._c3.getHexString()}`);
+        st.setProperty("--btn-base-mix", `#${this._baseMix.getHexString()}`);
+        st.setProperty("--btn-p1x", `${p1x.toFixed(1)}%`);
+        st.setProperty("--btn-p1y", `${p1y.toFixed(1)}%`);
+        st.setProperty("--btn-p2x", `${p2x.toFixed(1)}%`);
+        st.setProperty("--btn-p2y", `${p2y.toFixed(1)}%`);
+        st.setProperty("--btn-p3x", `${p3x.toFixed(1)}%`);
+        st.setProperty("--btn-p3y", `${p3y.toFixed(1)}%`);
+        st.setProperty("--btn-text-color", `#${this._textCol.getHexString()}`);
+        st.setProperty(
+            "--btn-border-color",
+            `rgba(${Math.round(this._borderCol.r * 255)}, ${Math.round(this._borderCol.g * 255)}, ${Math.round(this._borderCol.b * 255)}, ${(0.78 + 0.22 * this.hoverOverlayOpacity).toFixed(3)})`
+        );
+        st.setProperty(
+            "--btn-glow-color",
+            this.hoverOverlayOpacity > 0.02
+                ? `rgba(${Math.round(this._glowCol.r * 255)}, ${Math.round(this._glowCol.g * 255)}, ${Math.round(this._glowCol.b * 255)}, ${(0.38 * this.hoverOverlayOpacity).toFixed(3)})`
+                : "rgba(0, 0, 0, 0.45)"
+        );
+        st.setProperty(
+            "--btn-text-shadow",
+            `0 1px 6px rgba(0, 0, 0, ${(0.55 * (1 - whitePhase)).toFixed(3)})`
+        );
     }
 
     renderTypingState(elapsed) {
@@ -10227,19 +11129,26 @@ class IntroScreenController {
         } else {
             this.subtitleEl.textContent = this.subtitleFullText;
             this.isTypingDone = true;
+            this.revealEnterButton();
         }
     }
 
     update(dt) {
-        if (this.hasEntered || this.isTypingDone) return;
-        this.elapsed += dt;
-        this.renderTypingState(this.elapsed);
+        if (this.hasEntered) return;
+        if (!this.isTypingDone) {
+            this.elapsed += dt;
+            this.renderTypingState(this.elapsed);
+        }
+        if (this.isButtonRevealed) {
+            this.updateButtonHoverAnimation(dt);
+        }
     }
 
     triggerEnterTransition() {
-        if (this.hasEntered) return;
+        if (this.hasEntered || !this.isButtonRevealed) return;
         this.hasEntered = true;
         this.isTypingDone = true;
+        this.isButtonHovered = false;
 
         // Garantizar que los textos estén completos sin cursor antes de ascender tras sus máscaras invisibles
         if (this.titleEl) {
@@ -10315,6 +11224,8 @@ function initInteractiveScene() {
     const switchLabel = document.getElementById("model-switch-label");
     const geoCityEl = document.getElementById("geo-city-label");
     const geoNeighborhoodEl = document.getElementById("geo-neighborhood-label");
+    const geoSurveyCountEl = document.getElementById("geo-survey-count");
+    const formatSurveyCount = (n) => `${n} ${n === 1 ? "encuesta realizada" : "encuestas realizadas"}`;
 
     const scene = new THREE.Scene();
 
@@ -10372,6 +11283,7 @@ function initInteractiveScene() {
 
     if (geoCityEl) geoCityEl.textContent = valparaisoModel.city;
     if (geoNeighborhoodEl) geoNeighborhoodEl.textContent = valparaisoModel.neighborhood;
+    if (geoSurveyCountEl) geoSurveyCountEl.textContent = formatSurveyCount(valparaisoModel.surveyCount);
     if (switchLabel) {
         switchLabel.textContent = valparaisoModel.switchButtonText;
     }
@@ -10487,9 +11399,10 @@ function initInteractiveScene() {
                     SCENE_REGISTRY.activeModelKey = targetKey;
                     interactionManager.setActiveModelBands(incomingModel.bands);
 
-                    // Actualizar identidad geográfica y etiqueta del botón conservando dimensiones uniformes del menú de filtros
+                    // Actualizar identidad geográfica, cantidad de encuestas y etiqueta del botón conservando dimensiones uniformes del menú de filtros
                     if (geoCityEl) geoCityEl.textContent = incomingModel.city;
                     if (geoNeighborhoodEl) geoNeighborhoodEl.textContent = incomingModel.neighborhood;
+                    if (geoSurveyCountEl) geoSurveyCountEl.textContent = formatSurveyCount(incomingModel.surveyCount);
                     if (switchLabel) switchLabel.textContent = incomingModel.switchButtonText;
                     enforceUniformFilterMenuDimensions();
                 },
